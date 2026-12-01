@@ -110,7 +110,8 @@ const orgColumns = (access: OrgAccess, signedIn: boolean) => `
             name,
             floor
         ),
-        advisor
+        advisor,
+        host_meeting_id
     )${
         access === "full"
             ? ""
@@ -219,8 +220,8 @@ const OrgRouter = () => {
         current?.purpose || undefined,
     );
 
-    // requests to join arrive from other people, so these pages read them fresh
-    const managingMembers = /\/admin\/(roster|join-requests)/.test(
+    // join requests and room shares change from other clubs, so these pages read fresh
+    const managingMembers = /\/admin\/(roster|join-requests|scheduler)/.test(
         location.pathname,
     );
     useEffect(() => {

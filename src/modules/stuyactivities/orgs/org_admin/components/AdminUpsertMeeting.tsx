@@ -26,6 +26,17 @@ import TextField from "../../../../../components/ui/input/TextField";
 import CheckboxInput from "../../../../../components/ui/input/CheckboxInput";
 import { functionErrorText } from "../../../../../utils/FunctionErrors";
 import { SUPPORT_EMAIL } from "../../../../../config/constants";
+import TagField from "../../../../../components/ui/input/TagField";
+import UserDialog from "../../../../../components/ui/overlays/UserDialog";
+import { useOrgList } from "../../../../../contexts/OrgListContext";
+import MeetingChips from "../../components/MeetingChips";
+import {
+    MAX_SHARE_CLUBS,
+    refreshRoomShares,
+    roomShare,
+    useRoomShareInvites,
+    useMeetingPartners,
+} from "../../roomShare";
 
 // rooms, grants and faculty rarely change; booked rooms are always fetched fresh
 const LIST_STALE = 10 * 60_000;
@@ -48,6 +59,7 @@ const AdminUpsertMeeting = ({
     isPublic,
     open,
     advisor,
+    hostMeetingId,
     onClose,
     onSave,
 }: {
@@ -60,6 +72,7 @@ const AdminUpsertMeeting = ({
     isPublic?: boolean;
     open: boolean;
     advisor?: string;
+    hostMeetingId?: number | null;
     onClose: () => void;
     onSave: (saveState: Partial<Meeting>, isInsert: boolean) => void;
 }) => {
@@ -96,6 +109,66 @@ const AdminUpsertMeeting = ({
     const [virtualConfirmed, setVirtualConfirmed] = useState(false);
     const [virtualTouched, setVirtualTouched] = useState(false);
     const [notifyMembers, setNotifyMembers] = useState(true);
+
+    /* room shares: a co-host meeting follows its host's room and time */
+    const isCoHost = !!hostMeetingId;
+    const { orgs } = useOrgList();
+    const { partners, loaded: partnersLoaded } = useMeetingPartners(id);
+    const hostClub = partners.find((partner) => partner.is_host);
+    const coHosts = partners.filter((partner) => !partner.is_host);
+    const { data: invites, error: invitesError } = useRoomShareInvites(
+        id && !isCoHost ? organization.id : null,
+    );
+    /* the picker waits for the current shares, so the slots are right */
+    const sharesLoaded =
+        !id || (partnersLoaded && invites !== undefined && !invitesError);
+    const started = !!start && new Date(start) <= new Date();
+    const pending = (invites?.outgoing ?? []).filter(
+        (invite) => invite.host_meeting_id === id,
+    );
+    const [shareWith, setShareWith] = useState<string[]>([]);
+    const shareSlots = MAX_SHARE_CLUBS - coHosts.length - pending.length;
+    const taken = new Set([
+        organization.id,
+        ...coHosts.map((club) => club.organization_id),
+        ...pending.map((invite) => invite.club.id),
+    ]);
+    /* only clubs that can schedule meetings */
+    const shareable = (orgs ?? []).filter(
+        (club) =>
+            !taken.has(club.id) &&
+            ["UNLOCKED", "ADMIN"].includes(club.state ?? ""),
+    );
+    const shareNames = shareWith
+        .filter((name) => shareable.some((club) => club.name === name))
+        .slice(0, Math.max(shareSlots, 0));
+    const shareIds = shareNames
+        .map((name) => shareable.find((club) => club.name === name)?.id)
+        .filter((clubId): clubId is number => !!clubId);
+    const clubName = (clubId: number) =>
+        orgs?.find((club) => club.id === clubId)?.name ?? "a club";
+    const [confirmRemove, setConfirmRemove] = useState<{
+        id: number;
+        name: string;
+    } | null>(null);
+
+    const removeShare = async (orgId: number, name: string) => {
+        const { error } = await roomShare({
+            action: "remove",
+            host_meeting_id: id,
+            organization_id: orgId,
+        });
+        if (error) {
+            enqueueSnackbar(
+                (await functionErrorText(error)) ||
+                    `Could not remove ${name}. Contact ${SUPPORT_EMAIL} for support.`,
+                { variant: "error" },
+            );
+            return;
+        }
+        refreshRoomShares();
+        enqueueSnackbar(`Removed ${name}.`, { variant: "success" });
+    };
 
     const [faculty, setFaculty] = useState<
         (FacultyOption & { firstName: string; lastName: string })[]
@@ -252,6 +325,12 @@ const AdminUpsertMeeting = ({
     useEffect(() => {
         let stale = false;
         const filterRooms = async () => {
+            if (isCoHost) {
+                setAvailableRooms(
+                    allRooms.filter((room) => room.id === room_id),
+                );
+                return;
+            }
             if (!startTime || !endTime) return; // can't filter without these bounds
 
             /*
@@ -393,11 +472,12 @@ const AdminUpsertMeeting = ({
         room_id,
         start,
         end,
+        isCoHost,
     ]);
 
     useEffect(() => {
         const checkAdvisorNeeded = async () => {
-            if (!roomId) {
+            if (!roomId || isCoHost) {
                 setAdvisorNeeded(false);
                 return;
             }
@@ -418,7 +498,7 @@ const AdminUpsertMeeting = ({
         };
 
         checkAdvisorNeeded();
-    }, [roomId, enqueueSnackbar]);
+    }, [roomId, isCoHost, enqueueSnackbar]);
 
     const handleSave = async () => {
         let supabaseReturn;
@@ -470,6 +550,7 @@ const AdminUpsertMeeting = ({
             endInstant.isAfter(dayjs());
 
         if (
+            !isCoHost &&
             !user.admin &&
             !keepsStartOfRunningMeeting &&
             startInstant.isBefore(dayjs())
@@ -480,7 +561,7 @@ const AdminUpsertMeeting = ({
             return;
         }
 
-        if (!roomId && !virtualConfirmed) {
+        if (!isCoHost && !roomId && !virtualConfirmed) {
             setVirtualTouched(true);
             enqueueSnackbar(
                 "Confirm that this virtual meeting won't be held in person.",
@@ -511,18 +592,22 @@ const AdminUpsertMeeting = ({
         }
 
         if (id) {
-            // update
+            // update; a co-host's room, time and advisor come from its host
             supabaseReturn = await supabase.functions.invoke("edit-meeting", {
                 body: {
                     organization_id: organization.id,
                     id,
                     title: meetingTitle.trim(),
                     description: meetingDesc,
-                    room_id: roomId || null,
-                    start_time: wallClockToISO(startTime),
-                    end_time: wallClockToISO(endTime),
+                    ...(isCoHost
+                        ? {}
+                        : {
+                              room_id: roomId || null,
+                              start_time: wallClockToISO(startTime),
+                              end_time: wallClockToISO(endTime),
+                              advisor: meetingAdvisor.trim(),
+                          }),
                     is_public: isPub,
-                    advisor: meetingAdvisor.trim(),
                     silent: !notifyMembers,
                 },
             });
@@ -540,6 +625,7 @@ const AdminUpsertMeeting = ({
                     is_public: isPub,
                     advisor: meetingAdvisor.trim(),
                     silent: !notifyMembers,
+                    share_with: shareIds,
                 },
             });
         }
@@ -560,13 +646,48 @@ const AdminUpsertMeeting = ({
             return;
         }
 
-        if (isInsert) {
+        let shareError: string | null =
+            supabaseReturn.data?.share_error ?? null;
+        let invited: number[] = supabaseReturn.data?.invited ?? [];
+        /* invites added to a meeting that already exists */
+        if (!isInsert && !isCoHost && shareIds.length) {
+            const { data, error } = await roomShare({
+                action: "invite",
+                host_meeting_id: id,
+                organization_ids: shareIds,
+            });
+            if (error) {
+                shareError =
+                    (await functionErrorText(error)) ||
+                    "The invites could not be sent.";
+            }
+            invited = data?.invited ?? [];
+        }
+        if (shareIds.length) refreshRoomShares();
+
+        if (shareError) {
+            enqueueSnackbar(
+                `${isInsert ? "Meeting created" : "Meeting updated"}, but: ${shareError}`,
+                { variant: "warning" },
+            );
+        } else if (invited.length) {
+            enqueueSnackbar(
+                `${isInsert ? "Meeting created" : "Meeting updated"}! Invites sent to ${invited.map(clubName).join(", ")}.`,
+                { variant: "success" },
+            );
+        } else if (isInsert) {
             enqueueSnackbar("Meeting created!", { variant: "success" });
         } else {
             enqueueSnackbar("Meeting updated!", { variant: "success" });
         }
 
-        onSave(supabaseReturn.data as Partial<Meeting>, isInsert);
+        onSave(
+            {
+                ...(supabaseReturn.data as Partial<Meeting>),
+                host_meeting_id: hostMeetingId ?? null,
+            },
+            isInsert,
+        );
         onClose();
     };
 
@@ -591,27 +712,53 @@ const AdminUpsertMeeting = ({
                     label="Title"
                     sx={{ width: "100%", height: "60px" }}
                 />
-                <SelectField
-                    value={!loading ? String(roomId) : ""}
-                    label="Room"
-                    onChange={(next) => setRoomId(Number(next) || undefined)}
-                    options={[
-                        { value: "undefined", label: "Virtual" },
-                        ...availableRooms.map((room) => ({
-                            value: String(room.id),
-                            label: room.name,
-                        })),
-                    ]}
-                    sx={{
-                        width: "30%",
-                        minWidth: "120px",
-                        height: "60px",
-                        marginLeft: "10px",
-                    }}
-                />
+                {!isCoHost && (
+                    <SelectField
+                        value={!loading ? String(roomId) : ""}
+                        label="Room"
+                        onChange={(next) =>
+                            setRoomId(Number(next) || undefined)
+                        }
+                        options={[
+                            { value: "undefined", label: "Virtual" },
+                            ...availableRooms.map((room) => ({
+                                value: String(room.id),
+                                label: room.name,
+                            })),
+                        ]}
+                        sx={{
+                            width: "30%",
+                            minWidth: "120px",
+                            height: "60px",
+                            marginLeft: "10px",
+                        }}
+                    />
+                )}
             </div>
 
-            {!roomId && !loading && (
+            {isCoHost && (
+                <div className="mb-3 rounded-lg bg-layer-2 px-3 py-3">
+                    <p className="mb-2 text-sm text-typography-2">
+                        <i aria-hidden="true" className="bx bx-group mr-1" />
+                        {hostClub
+                            ? `${hostClub.name} is sharing this ${room_id ? "room" : "meeting"} with you. Only ${hostClub.name} can change the room, time or advisor.`
+                            : `This ${room_id ? "room" : "meeting"} is shared by another club. Only that club can change the room, time or advisor.`}
+                    </p>
+                    {start && end && (
+                        <MeetingChips
+                            start_time={start}
+                            end_time={end}
+                            room_name={
+                                allRooms.find((room) => room.id === room_id)
+                                    ?.name
+                            }
+                            align="start"
+                        />
+                    )}
+                </div>
+            )}
+
+            {!isCoHost && !roomId && !loading && (
                 <div className="mb-3">
                     <label className="flex cursor-pointer items-start gap-2.5 rounded-lg bg-layer-2 px-3 py-2.5">
                         <span className="mt-0.5 shrink-0">
@@ -643,62 +790,66 @@ const AdminUpsertMeeting = ({
                 </div>
             )}
 
-            <FacultySelect
-                label="Faculty Advisor Present"
-                options={advisorOptions}
-                value={meetingAdvisor}
-                onChange={setMeetingAdvisor}
-                required={advisorNeeded}
-                error={advisorTouched && advisorInvalid}
-                helperText={
-                    advisorTouched && advisorInvalid && facultyLoaded
-                        ? "Choose a faculty advisor from the list."
-                        : advisorNeeded && facultyFailed
-                          ? "The faculty list could not be loaded."
-                          : advisorNeeded && !facultyLoaded
-                            ? "Loading the faculty list..."
-                            : unregisteredAdvisor
-                              ? "This advisor is not a registered faculty member. Choose one from the list."
-                              : advisorNeeded
-                                ? "A faculty advisor is required for this room."
-                                : undefined
-                }
-            />
+            {!isCoHost && (
+                <>
+                    <FacultySelect
+                        label="Faculty Advisor Present"
+                        options={advisorOptions}
+                        value={meetingAdvisor}
+                        onChange={setMeetingAdvisor}
+                        required={advisorNeeded}
+                        error={advisorTouched && advisorInvalid}
+                        helperText={
+                            advisorTouched && advisorInvalid && facultyLoaded
+                                ? "Choose a faculty advisor from the list."
+                                : advisorNeeded && facultyFailed
+                                  ? "The faculty list could not be loaded."
+                                  : advisorNeeded && !facultyLoaded
+                                    ? "Loading the faculty list..."
+                                    : unregisteredAdvisor
+                                      ? "This advisor is not a registered faculty member. Choose one from the list."
+                                      : advisorNeeded
+                                        ? "A faculty advisor is required for this room."
+                                        : undefined
+                        }
+                    />
 
-            <DateField
-                label="Meeting Day"
-                value={startTime ?? endTime ?? day}
-                onChange={(next) => {
-                    if (!next?.isValid()) return;
-                    const move = (t: Dayjs | null) =>
-                        t &&
-                        t
-                            .year(next.year())
-                            .month(next.month())
-                            .date(next.date());
-                    setDay(next);
-                    setStartTime(move(startTime));
-                    setEndTime(move(endTime));
-                }}
-                sx={{
-                    width: "100%",
-                    marginTop: "10px",
-                    marginBottom: "10px",
-                }}
-            />
-            <div className="grid w-full grid-cols-2 gap-2.5">
-                <TimeField
-                    label="Start"
-                    value={startTime}
-                    onChange={(t) => setStartTime(onDay(t))}
-                />
+                    <DateField
+                        label="Meeting Day"
+                        value={startTime ?? endTime ?? day}
+                        onChange={(next) => {
+                            if (!next?.isValid()) return;
+                            const move = (t: Dayjs | null) =>
+                                t &&
+                                t
+                                    .year(next.year())
+                                    .month(next.month())
+                                    .date(next.date());
+                            setDay(next);
+                            setStartTime(move(startTime));
+                            setEndTime(move(endTime));
+                        }}
+                        sx={{
+                            width: "100%",
+                            marginTop: "10px",
+                            marginBottom: "10px",
+                        }}
+                    />
+                    <div className="grid w-full grid-cols-2 gap-2.5">
+                        <TimeField
+                            label="Start"
+                            value={startTime}
+                            onChange={(t) => setStartTime(onDay(t))}
+                        />
 
-                <TimeField
-                    label="End"
-                    value={endTime}
-                    onChange={(t) => setEndTime(onDay(t))}
-                />
-            </div>
+                        <TimeField
+                            label="End"
+                            value={endTime}
+                            onChange={(t) => setEndTime(onDay(t))}
+                        />
+                    </div>
+                </>
+            )}
             <TextField
                 value={meetingDesc}
                 onChange={(event: ChangeEvent<HTMLInputElement>) =>
@@ -714,6 +865,81 @@ const AdminUpsertMeeting = ({
                 onChange={setIsPub}
                 className="mt-2.5"
                 label="Public"
+            />
+            {!isCoHost && (
+                <div className="mt-4">
+                    {(coHosts.length > 0 || pending.length > 0) && (
+                        <ul className="mb-3 flex flex-col gap-px overflow-hidden rounded-lg">
+                            {[
+                                ...coHosts.map((club) => ({
+                                    id: club.organization_id,
+                                    name: club.name,
+                                    status: "Sharing",
+                                    action: "Remove",
+                                })),
+                                ...pending.map((invite) => ({
+                                    id: invite.club.id,
+                                    name: invite.club.name,
+                                    status: "Invited",
+                                    action: "Withdraw",
+                                })),
+                            ].map((club) => (
+                                <li
+                                    key={club.id}
+                                    className="flex items-center justify-between gap-3 bg-layer-2 px-3 py-2"
+                                >
+                                    <span className="min-w-0 truncate">
+                                        {club.name}{" "}
+                                        <span className="text-sm text-typography-2">
+                                            · {club.status}
+                                        </span>
+                                    </span>
+                                    <AsyncButton
+                                        aria-label={`${club.action} ${club.name}`}
+                                        onClick={() =>
+                                            club.action === "Remove"
+                                                ? setConfirmRemove(club)
+                                                : removeShare(
+                                                      club.id,
+                                                      club.name,
+                                                  )
+                                        }
+                                    >
+                                        {club.action}
+                                    </AsyncButton>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {shareSlots > 0 && sharesLoaded && !started && (
+                        <TagField
+                            label={
+                                roomId
+                                    ? "Share this room with"
+                                    : "Share this meeting with"
+                            }
+                            value={shareNames}
+                            onChange={(next) =>
+                                setShareWith(next.slice(0, shareSlots))
+                            }
+                            options={shareable.map((club) => club.name)}
+                            helperText={`Up to ${MAX_SHARE_CLUBS} clubs. Each gets a request on its Scheduler page and, if it accepts, its own meeting at the same time. Only your club can change the room or time.`}
+                        />
+                    )}
+                </div>
+            )}
+            <UserDialog
+                title={`Remove ${confirmRemove?.name ?? "club"}?`}
+                description={`${confirmRemove?.name ?? "The club"}'s meeting will be cancelled and its members emailed. Its attendance for this meeting is deleted.`}
+                open={!!confirmRemove}
+                onClose={() => setConfirmRemove(null)}
+                onConfirm={async () => {
+                    if (confirmRemove) {
+                        await removeShare(confirmRemove.id, confirmRemove.name);
+                    }
+                    setConfirmRemove(null);
+                }}
+                confirmText="Remove"
             />
             <SwitchField
                 checked={notifyMembers}

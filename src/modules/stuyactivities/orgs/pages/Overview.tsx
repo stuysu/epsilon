@@ -28,6 +28,7 @@ import pressable from "../../../../utils/pressable";
 import { useInvites } from "../../../../contexts/InvitesProvider";
 import useOrgRole from "../useOrgRole";
 import useNow from "../../../../utils/useNow";
+import { useSharePartners } from "../roomShare";
 
 const Overview = () => {
     const navigate = useNavigate();
@@ -51,6 +52,11 @@ const Overview = () => {
 
     const [leaveConfirmation, setLeaveConfirmation] = useState(false);
     const now = useNow();
+    const partners = useSharePartners(
+        user.signed_in
+            ? (organization.meetings ?? []).map((meeting) => meeting.id)
+            : [],
+    );
     const { token: calendarToken, makeLink: makeCalendarLink } =
         useCalendarToken(user.signed_in ? user.id : undefined);
 
@@ -635,6 +641,9 @@ const Overview = () => {
                                         is_public={meeting.is_public}
                                         room_name={meeting.rooms?.name}
                                         advisor={meeting.advisor}
+                                        shared_with={partners.get(
+                                            meeting.id ?? -1,
+                                        )}
                                         org_name={organization.name}
                                         org_picture={organization.picture || ""}
                                         onlyUpcoming

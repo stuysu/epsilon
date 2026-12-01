@@ -123,6 +123,8 @@ interface Meeting {
     start_time: string;
     end_time: string;
     advisor: string;
+    /* set on a club's meeting in another club's shared room */
+    host_meeting_id?: number | null;
 }
 
 interface Strike {

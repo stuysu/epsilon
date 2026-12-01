@@ -18,6 +18,8 @@ import MeetingSearch, {
 } from "../../components/MeetingSearch";
 import { SUPPORT_EMAIL } from "../../../../../config/constants";
 import { functionErrorText } from "../../../../../utils/FunctionErrors";
+import RoomShareRequests from "../components/RoomShareRequests";
+import { refreshRoomShares, useSharePartners } from "../../roomShare";
 
 const Scheduler = () => {
     const organization = useContext(OrgContext);
@@ -27,6 +29,7 @@ const Scheduler = () => {
     const [sort, setSort] = useState<MeetingSort>("newest");
     const [filter, setFilter] = useState<MeetingFilter>("all");
     const rows = arrangeMeetings(organization.meetings, query, sort, filter);
+    const partners = useSharePartners(organization.meetings.map((m) => m.id));
 
     const [editState, setEditState] = useState<{
         id: number | undefined;
@@ -37,6 +40,7 @@ const Scheduler = () => {
         room: number | undefined;
         isPublic: boolean | undefined;
         advisor: string | undefined;
+        hostMeetingId?: number | null;
         editing: boolean;
     }>({
         id: undefined,
@@ -79,6 +83,7 @@ const Scheduler = () => {
             org_picture={organization.picture || ""}
             is_public={meeting.is_public}
             advisor={meeting.advisor}
+            shared_with={meeting.id ? partners.get(meeting.id) : undefined}
             onEdit={
                 locked(meeting)
                     ? undefined
@@ -92,6 +97,7 @@ const Scheduler = () => {
                               room: meeting.rooms?.id,
                               isPublic: meeting.is_public,
                               advisor: meeting.advisor,
+                              hostMeetingId: meeting.host_meeting_id,
                               editing: true,
                           })
             }
@@ -123,6 +129,7 @@ const Scheduler = () => {
                                   (m) => m.id !== meeting.id,
                               ),
                           });
+                          refreshRoomShares();
 
                           enqueueSnackbar("Deleted Meeting!", {
                               variant: "success",
@@ -166,6 +173,7 @@ const Scheduler = () => {
                     strikes.
                 </p>
             </header>
+            <RoomShareRequests />
             {organization.meetings.length === 0 ? (
                 <ContentUnavailable
                     icon="bx-calendar"
@@ -211,6 +219,7 @@ const Scheduler = () => {
                     end={editState.end}
                     isPublic={editState.isPublic}
                     advisor={editState.advisor}
+                    hostMeetingId={editState.hostMeetingId}
                     open={editState.editing}
                     onClose={() => {
                         setEditState({

@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 import OrgContext from "../../../../contexts/OrgContext";
+import UserContext from "../../../../contexts/UserContext";
 
 import OrgMeeting from "../components/OrgMeeting";
 import LoginGate from "../../../../components/ui/content/LoginGate";
@@ -10,9 +11,11 @@ import MeetingSearch, {
     MeetingFilter,
     MeetingSort,
 } from "../components/MeetingSearch";
+import { useSharePartners } from "../roomShare";
 
 const Meetings = () => {
     const organization: OrgContextType = useContext(OrgContext);
+    const user = useContext(UserContext);
     const [query, setQuery] = useState("");
     const [sort, setSort] = useState<MeetingSort>("soonest");
     const [filter, setFilter] = useState<MeetingFilter>("all");
@@ -21,6 +24,9 @@ const Meetings = () => {
         (meeting) => meeting.end_time && new Date(meeting.end_time) > now,
     );
     const shown = arrangeMeetings(upcoming, query, sort, filter);
+    const partners = useSharePartners(
+        user.signed_in ? upcoming.map((meeting) => meeting.id) : [],
+    );
 
     return (
         <LoginGate page="view meetings">
@@ -53,6 +59,9 @@ const Meetings = () => {
                                         is_public={meeting.is_public}
                                         room_name={meeting.rooms?.name}
                                         advisor={meeting.advisor}
+                                        shared_with={partners.get(
+                                            meeting.id ?? -1,
+                                        )}
                                         org_name={organization.name}
                                         org_picture={
                                             organization.picture || undefined

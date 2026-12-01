@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import OrgContext from "../../../../contexts/OrgContext";
 import { Link, useLocation } from "react-router-dom";
 import useOrgRole from "../useOrgRole";
+import { useRoomShareCounts } from "../roomShare";
 
 type LinkItem = {
     to: string;
@@ -35,6 +36,9 @@ const OrgNav = ({ isMobile }: { isMobile: boolean }) => {
         isAdvisor,
         isSiteAdmin: isStuyActivitiesAdmin,
     } = useOrgRole();
+    const shareRequests = useRoomShareCounts(isOrgAdmin || isAdvisor).get(
+        organization.id,
+    );
 
     const navLinks: LinkItem[] = [
         { to: main, display: "Overview" },
@@ -59,7 +63,11 @@ const OrgNav = ({ isMobile }: { isMobile: boolean }) => {
             badge: pendingMembers.length,
             alsoActiveOn: `${main}/admin/roster/join-requests`,
         },
-        { to: `${main}/admin/scheduler`, display: "Scheduler" },
+        {
+            to: `${main}/admin/scheduler`,
+            display: "Scheduler",
+            badge: shareRequests,
+        },
         { to: `${main}/admin/attendance`, display: "Attendance" },
         { to: `${main}/admin/posts`, display: "Posts" },
         { to: `${main}/admin/messages`, display: "Messages" },
@@ -143,7 +151,11 @@ const OrgNav = ({ isMobile }: { isMobile: boolean }) => {
                 <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
                     <Dialog.Trigger asChild>
                         <button
-                            aria-label="Open menu"
+                            aria-label={
+                                shareRequests
+                                    ? `Open menu, ${shareRequests} room share requests`
+                                    : "Open menu"
+                            }
                             className={`touch-target cursor-pointer transition-colors text-typography-2 sm:hover:text-typography-1 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-typography-1 max-sm:flex max-sm:size-11 max-sm:-mr-2.5 max-sm:items-center max-sm:justify-center sm:flex sm:items-center sm:gap-1 sm:rounded-lg sm:bg-layer-2 sm:shadow-control sm:pl-1 sm:pr-3 sm:py-1.5`}
                         >
                             <span
@@ -158,6 +170,12 @@ const OrgNav = ({ isMobile }: { isMobile: boolean }) => {
                                         "bx bx-menu bx-sm relative sm:top-0.5"
                                     }
                                 ></i>
+                                {!!shareRequests && (
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute -right-1 top-0 size-2.5 rounded-full bg-red"
+                                    />
+                                )}
                             </span>
                             <span className="max-sm:hidden important">
                                 Menu
