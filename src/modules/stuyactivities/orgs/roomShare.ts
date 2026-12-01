@@ -102,6 +102,12 @@ const usePartnerQuery = (meetingIds: (number | undefined)[]) => {
 export const useSharePartners = (meetingIds: (number | undefined)[]) =>
     usePartnerQuery(meetingIds).byMeeting;
 
+/* the same, plus whether it loaded */
+export const useSharePartnersState = (meetingIds: (number | undefined)[]) => {
+    const { byMeeting, loaded, error } = usePartnerQuery(meetingIds);
+    return { byMeeting, loaded: loaded && !error };
+};
+
 /* one meeting's partners, and whether they've loaded */
 export const useMeetingPartners = (meetingId?: number) => {
     const { byMeeting, loaded, error } = usePartnerQuery([meetingId]);

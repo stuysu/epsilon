@@ -231,7 +231,7 @@ const OrgRouter = () => {
     // every org write goes through here, so pages showing this org's data refresh too
     const setOrg = useCallback(
         (next: OrgContextType) => {
-            const { setOrg: _, ...plain } = next;
+            const { setOrg: _, refetch: __, ...plain } = next;
             const mine = (o?: OrgContextType | null) => {
                 const m = o?.memberships?.find((m) => m.users?.id === user.id);
                 return m ? `${m.active}:${m.role}` : "";
@@ -271,7 +271,7 @@ const OrgRouter = () => {
         );
     return (
         <div id="activity-page" className="relative overflow-x-clip">
-            <OrgContext.Provider value={{ ...org, setOrg }}>
+            <OrgContext.Provider value={{ ...org, setOrg, refetch }}>
                 {org.id === -1 ? (
                     <NotFound />
                 ) : (

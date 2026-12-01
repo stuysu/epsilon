@@ -19,7 +19,7 @@ import MeetingSearch, {
 import { SUPPORT_EMAIL } from "../../../../../config/constants";
 import { functionErrorText } from "../../../../../utils/FunctionErrors";
 import RoomShareRequests from "../components/RoomShareRequests";
-import { refreshRoomShares, useSharePartners } from "../../roomShare";
+import { refreshRoomShares, useSharePartnersState } from "../../roomShare";
 
 const Scheduler = () => {
     const organization = useContext(OrgContext);
@@ -29,7 +29,8 @@ const Scheduler = () => {
     const [sort, setSort] = useState<MeetingSort>("newest");
     const [filter, setFilter] = useState<MeetingFilter>("all");
     const rows = arrangeMeetings(organization.meetings, query, sort, filter);
-    const partners = useSharePartners(organization.meetings.map((m) => m.id));
+    const { byMeeting: partners, loaded: partnersLoaded } =
+        useSharePartnersState(organization.meetings.map((m) => m.id));
 
     const [editState, setEditState] = useState<{
         id: number | undefined;
@@ -84,6 +85,7 @@ const Scheduler = () => {
             is_public={meeting.is_public}
             advisor={meeting.advisor}
             shared_with={meeting.id ? partners.get(meeting.id) : undefined}
+            shareUnknown={!partnersLoaded && !meeting.host_meeting_id}
             onEdit={
                 locked(meeting)
                     ? undefined

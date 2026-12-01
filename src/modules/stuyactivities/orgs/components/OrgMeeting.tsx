@@ -26,6 +26,8 @@ type Props = {
     org_picture?: string;
     onlyUpcoming?: boolean;
     shared_with?: SharePartner[];
+    // shares haven't loaded, so the delete warning can't name them
+    shareUnknown?: boolean;
     onEdit?: () => void;
     onDelete?: (silentDelete: boolean) => void | Promise<unknown>;
 };
@@ -43,6 +45,7 @@ const OrgMeeting = ({
     org_picture,
     onlyUpcoming,
     shared_with,
+    shareUnknown,
     onEdit,
     onDelete,
 }: Props) => {
@@ -59,7 +62,9 @@ const OrgMeeting = ({
         ? ` Your club leaves ${shareHost.name}'s room share.`
         : shared_with?.length && !started
           ? ` This also cancels the meetings of ${shared_with.map((partner) => partner.name).join(", ")}.`
-          : "";
+          : shareUnknown && !started
+            ? " If other clubs share this meeting, their meetings are cancelled too."
+            : "";
 
     if (onlyUpcoming && today.isAfter(toNewYork(start_time))) {
         return <></>;

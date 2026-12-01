@@ -16,6 +16,7 @@ interface OrgContextType extends Organization {
     // only for viewers who get upcoming meetings alone
     last_meeting?: { start_time: string }[];
     setOrg?: (data: OrgContextType) => void;
+    refetch?: () => void;
 }
 
 type CalendarMeeting = {

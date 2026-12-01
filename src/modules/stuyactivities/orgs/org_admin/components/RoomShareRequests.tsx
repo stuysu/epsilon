@@ -69,6 +69,8 @@ const AcceptDialog = ({
                     { ...meeting, host_meeting_id: invite.host_meeting_id },
                 ],
             });
+        } else {
+            organization.refetch?.();
         }
         refreshRoomShares();
         enqueueSnackbar(
@@ -185,12 +187,14 @@ const RoomShareRequests = () => {
             action: "remove",
             host_meeting_id: hostMeetingId,
             organization_id: orgId,
+            invite_only: true,
         });
         if (error) {
             enqueueSnackbar(
                 await errorText(error, "Could not withdraw the invite."),
                 { variant: "error" },
             );
+            refreshRoomShares();
             return;
         }
         refreshRoomShares();

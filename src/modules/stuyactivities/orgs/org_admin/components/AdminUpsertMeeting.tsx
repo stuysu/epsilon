@@ -152,12 +152,19 @@ const AdminUpsertMeeting = ({
         name: string;
     } | null>(null);
 
-    const removeShare = async (orgId: number, name: string) => {
+    /* inviteOnly: a Withdraw never cancels a club that already accepted */
+    const removeShare = async (
+        orgId: number,
+        name: string,
+        inviteOnly = false,
+    ) => {
         const { error } = await roomShare({
             action: "remove",
             host_meeting_id: id,
             organization_id: orgId,
+            invite_only: inviteOnly,
         });
+        refreshRoomShares();
         if (error) {
             enqueueSnackbar(
                 (await functionErrorText(error)) ||
@@ -166,8 +173,10 @@ const AdminUpsertMeeting = ({
             );
             return;
         }
-        refreshRoomShares();
-        enqueueSnackbar(`Removed ${name}.`, { variant: "success" });
+        enqueueSnackbar(
+            inviteOnly ? `Withdrew ${name}'s invite.` : `Removed ${name}.`,
+            { variant: "success" },
+        );
     };
 
     const [faculty, setFaculty] = useState<
@@ -663,7 +672,8 @@ const AdminUpsertMeeting = ({
             }
             invited = data?.invited ?? [];
         }
-        if (shareIds.length) refreshRoomShares();
+        // pending invites show this meeting's title and time
+        refreshRoomShares();
 
         if (shareError) {
             enqueueSnackbar(
@@ -902,6 +912,7 @@ const AdminUpsertMeeting = ({
                                                 : removeShare(
                                                       club.id,
                                                       club.name,
+                                                      true,
                                                   )
                                         }
                                     >
