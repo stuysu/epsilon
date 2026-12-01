@@ -10,6 +10,10 @@ import {
     Student,
 } from "./types";
 
+export const COORDINATOR_EMAIL = "hblumm@stuy.edu";
+export const EMAIL_LINK_CLASS =
+    "text-accent underline [font-variation-settings:'wght'_500] scheme-dark:text-typography-1";
+
 export const DEFAULT_FILTERS: OpportunityFilters = {
     query: "",
     statuses: ["active"],
