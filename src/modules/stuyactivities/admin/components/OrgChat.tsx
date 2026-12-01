@@ -233,8 +233,9 @@ const OrgChat = ({ organization_id }: { organization_id: number }) => {
                 })}
             </div>
             {/* Send sits beside the box only when the chat itself is wide;
-                it's shown in narrow side panels too */}
-            <div className="@container mt-2 w-full">
+                it's shown in narrow side panels too. contain-layout keeps the
+                editor's link popups next to the link. */}
+            <div className="@container mt-2 w-full contain-layout">
                 <div className="flex flex-col gap-2 @lg:flex-row @lg:items-end @lg:gap-4">
                     <MarkupEditor
                         key={editorKey}
