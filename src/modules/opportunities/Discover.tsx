@@ -6,7 +6,12 @@ import {
     pillColors,
 } from "../../components/ui/input/FilterControls";
 import { useOpportunities } from "./OpportunitiesContext";
-import { getStatus, getTodayEastern } from "./utils";
+import {
+    COORDINATOR_EMAIL,
+    EMAIL_LINK_CLASS,
+    getStatus,
+    getTodayEastern,
+} from "./utils";
 import usePageMeta from "../../utils/usePageMeta";
 
 const SEARCH_LINK_CLASS =
@@ -122,6 +127,43 @@ const Discover = () => {
                             </Link>
                         ))}
                 </div>
+
+                <section
+                    aria-labelledby="about-opportunities"
+                    className="mt-12 flex max-w-2xl flex-col gap-2 text-sm text-typography-2"
+                >
+                    <h2
+                        id="about-opportunities"
+                        className="important font-sans text-sm text-typography-1"
+                    >
+                        About Opportunities
+                    </h2>
+                    <p>
+                        Opportunities is based on Stuy Internship Coordinator
+                        Harvey Blumm&apos;s Student Opportunities Bulletin
+                        (SOB), which is intended for the benefit and use of
+                        current Stuyvesant High School students. Recipients of
+                        SOB resources should not share them outside the
+                        Stuyvesant community.
+                    </p>
+                    <p>
+                        To set up a meeting with Mr. Blumm to discuss
+                        internships and opportunities, please email him at{" "}
+                        <a
+                            href={`mailto:${COORDINATOR_EMAIL}`}
+                            className={EMAIL_LINK_CLASS}
+                        >
+                            {COORDINATOR_EMAIL}
+                        </a>
+                        .
+                        <br />
+                        His office is in Room 239.
+                    </p>
+                    <p>
+                        The collection of SOB resources is supported by funding
+                        from the StuyPA.
+                    </p>
+                </section>
             </div>
         </div>
     );

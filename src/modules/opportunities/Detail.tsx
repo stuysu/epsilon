@@ -13,7 +13,14 @@ import EligibilityLine from "./components/EligibilityLine";
 import OpportunityDetails from "./components/OpportunityDetails";
 import StatusBadge from "./components/StatusBadge";
 import { useOpportunities } from "./OpportunitiesContext";
-import { getStatus, getTodayEastern, splitBullets, unquote } from "./utils";
+import {
+    COORDINATOR_EMAIL,
+    EMAIL_LINK_CLASS,
+    getStatus,
+    getTodayEastern,
+    splitBullets,
+    unquote,
+} from "./utils";
 import usePageMeta from "../../utils/usePageMeta";
 import { SUPPORT_EMAIL } from "../../config/constants";
 import useOnChange from "../../utils/useOnChange";
@@ -213,6 +220,19 @@ const Detail = () => {
                             </ul>
                         </section>
                     )}
+
+                    <p className="text-sm text-typography-2">
+                        Questions about this opportunity? Email Internship
+                        Coordinator Mr. Blumm at{" "}
+                        <a
+                            href={`mailto:${COORDINATOR_EMAIL}`}
+                            className={EMAIL_LINK_CLASS}
+                        >
+                            {COORDINATOR_EMAIL}
+                        </a>
+                        . Please don&apos;t share opportunities outside the
+                        Stuyvesant community.
+                    </p>
                 </>
             )}
         </div>
