@@ -8,6 +8,7 @@ import UserDialog from "../../../../components/ui/overlays/UserDialog";
 import SwitchField from "../../../../components/ui/input/SwitchField";
 import pressable from "../../../../utils/pressable";
 import MeetingChips from "./MeetingChips";
+import { SharePartner, shareLabel } from "../roomShare";
 
 const menuItem =
     "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-typography-1 outline-0 data-disabled:opacity-50 data-highlighted:bg-layer-3";
@@ -24,6 +25,9 @@ type Props = {
     org_name?: string;
     org_picture?: string;
     onlyUpcoming?: boolean;
+    shared_with?: SharePartner[];
+    // shares haven't loaded, so the delete warning can't name them
+    shareUnknown?: boolean;
     onEdit?: () => void;
     onDelete?: (silentDelete: boolean) => void | Promise<unknown>;
 };
@@ -40,6 +44,8 @@ const OrgMeeting = ({
     org_name,
     org_picture,
     onlyUpcoming,
+    shared_with,
+    shareUnknown,
     onEdit,
     onDelete,
 }: Props) => {
@@ -50,6 +56,15 @@ const OrgMeeting = ({
     const startTime = toNewYork(start_time).format("L LT");
     const today = toNewYork().startOf("day");
     const hasActions = !!(onEdit || onDelete);
+    const shareHost = shared_with?.find((partner) => partner.is_host);
+    const started = !!start_time && new Date(start_time) <= new Date();
+    const shareNote = shareHost
+        ? ` Your club leaves ${shareHost.name}'s room share.`
+        : shared_with?.length && !started
+          ? ` This also cancels the meetings of ${shared_with.map((partner) => partner.name).join(", ")}.`
+          : shareUnknown && !started
+            ? " If other clubs share this meeting, their meetings are cancelled too."
+            : "";
 
     if (onlyUpcoming && today.isAfter(toNewYork(start_time))) {
         return <></>;
@@ -84,6 +99,14 @@ const OrgMeeting = ({
                             />
                         )}
                     </h4>
+                    {!!shared_with?.length && (
+                        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-typography-2">
+                            <i aria-hidden="true" className="bx bx-group" />
+                            <span className="truncate">
+                                {shareLabel(shared_with)}
+                            </span>
+                        </p>
+                    )}
                 </div>
                 <div
                     className={`pointer-events-none min-w-0 max-w-full transition-opacity sm:ml-auto ${
@@ -186,7 +209,7 @@ const OrgMeeting = ({
             )}
             <UserDialog
                 title="Delete meeting?"
-                description={`"${title}" at ${startTime} will be deleted. Deleting is irreversible and attendance will be removed.`}
+                description={`"${title}" at ${startTime} will be deleted.${shareNote} Deleting is irreversible and attendance will be removed.`}
                 open={confirmingDelete}
                 onClose={() => {
                     setConfirmingDelete(false);
@@ -215,6 +238,9 @@ const OrgMeeting = ({
                 organizationName={org_name}
                 roomName={room_name}
                 advisor={advisor}
+                sharedWith={
+                    shared_with?.length ? shareLabel(shared_with) : undefined
+                }
                 onClose={() => setOpen(false)}
             />
         </div>

@@ -11,6 +11,8 @@ type Props = {
     force?: boolean;
     // fills its grid cell instead of the fixed 11rem square
     fluid?: boolean;
+    // things waiting on the club's leaders
+    badge?: number;
 };
 
 const formatCapitals = (txt: string) => {
@@ -25,6 +27,7 @@ const OrgBlock = ({
     picture,
     force = false,
     fluid = false,
+    badge,
 }: Props) => {
     const box = fluid ? "w-full aspect-square" : "h-44 w-44";
     const [imgLoaded, setImgLoaded] = useState(false);
@@ -39,7 +42,15 @@ const OrgBlock = ({
             className={`cursor-pointer flex flex-col no-underline text-inherit ${fluid ? "w-full min-w-0" : "w-44"}`}
             {...rootProps}
         >
-            <div>
+            <div className="relative">
+                {!!badge && (
+                    <span
+                        aria-label={`${badge} room share request${badge === 1 ? "" : "s"}`}
+                        className="absolute -right-1.5 -top-1.5 z-20 flex h-6 min-w-6 items-center justify-center rounded-full bg-red px-1.5 text-sm font-semibold text-white shadow-control"
+                    >
+                        {badge}
+                    </span>
+                )}
                 {picture && !imgFailed ? (
                     <>
                         {!imgLoaded && (

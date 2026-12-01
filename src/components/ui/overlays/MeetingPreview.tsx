@@ -26,6 +26,7 @@ type Props = {
     organizationName?: string;
     roomName?: string;
     advisor?: string;
+    sharedWith?: string;
     onClose: () => void;
 };
 
@@ -41,6 +42,7 @@ const MeetingPreview = ({
     organizationName,
     roomName,
     advisor,
+    sharedWith,
     onClose,
 }: Props) => {
     const start = toNewYork(startTime);
@@ -193,6 +195,13 @@ const MeetingPreview = ({
                                                     icon="bx-user"
                                                     iconClass="text-typography-2"
                                                     label={`Advisor: ${advisor}`}
+                                                />
+                                            ) : null}
+                                            {sharedWith ? (
+                                                <MeetingChip
+                                                    icon="bx-group"
+                                                    iconClass="text-typography-2"
+                                                    label={sharedWith}
                                                 />
                                             ) : null}
                                         </div>

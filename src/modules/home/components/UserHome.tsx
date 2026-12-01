@@ -16,6 +16,7 @@ import { Link } from "react-router-dom";
 import ItemList from "../../../components/ui/lists/ItemList";
 import useNow from "../../../utils/useNow";
 import { SUPPORT_EMAIL } from "../../../config/constants";
+import { useRoomShareCounts } from "../../stuyactivities/orgs/roomShare";
 
 const greetingFor = (hour: number) =>
     hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -52,6 +53,12 @@ const UserHome = () => {
     const foldSm = !showAllTiles && activeCount > 6;
     const foldMd = !showAllTiles && activeCount > 8;
     const toggleRef = React.useRef<HTMLButtonElement>(null);
+
+    const leadsAClub = (user.memberships || []).some(
+        (m) =>
+            m.active && ["CREATOR", "ADMIN", "ADVISOR"].includes(m.role ?? ""),
+    );
+    const shareRequests = useRoomShareCounts(leadsAClub);
 
     const userOrgIds = (user.memberships || [])
         .filter((membership) => membership.active)
@@ -191,6 +198,9 @@ const UserHome = () => {
                                         picture={
                                             membership?.organizations?.picture
                                         }
+                                        badge={shareRequests.get(
+                                            membership.organizations?.id ?? -1,
+                                        )}
                                     />
                                 );
                             return null;

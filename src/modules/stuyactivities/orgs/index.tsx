@@ -110,7 +110,8 @@ const orgColumns = (access: OrgAccess, signedIn: boolean) => `
             name,
             floor
         ),
-        advisor
+        advisor,
+        host_meeting_id
     )${
         access === "full"
             ? ""
@@ -219,8 +220,8 @@ const OrgRouter = () => {
         current?.purpose || undefined,
     );
 
-    // requests to join arrive from other people, so these pages read them fresh
-    const managingMembers = /\/admin\/(roster|join-requests)/.test(
+    // join requests and room shares change from other clubs, so these pages read fresh
+    const managingMembers = /\/admin\/(roster|join-requests|scheduler)/.test(
         location.pathname,
     );
     useEffect(() => {
@@ -230,7 +231,7 @@ const OrgRouter = () => {
     // every org write goes through here, so pages showing this org's data refresh too
     const setOrg = useCallback(
         (next: OrgContextType) => {
-            const { setOrg: _, ...plain } = next;
+            const { setOrg: _, refetch: __, ...plain } = next;
             const mine = (o?: OrgContextType | null) => {
                 const m = o?.memberships?.find((m) => m.users?.id === user.id);
                 return m ? `${m.active}:${m.role}` : "";
@@ -270,7 +271,7 @@ const OrgRouter = () => {
         );
     return (
         <div id="activity-page" className="relative overflow-x-clip">
-            <OrgContext.Provider value={{ ...org, setOrg }}>
+            <OrgContext.Provider value={{ ...org, setOrg, refetch }}>
                 {org.id === -1 ? (
                     <NotFound />
                 ) : (
