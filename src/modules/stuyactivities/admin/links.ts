@@ -95,6 +95,13 @@ export const ALL_LINKS: Link[] = [
               },
           ] satisfies Link[])
         : []),
+    // last, so /admin still opens on Pending Orgs
+    {
+        to: "/apply/admin",
+        label: "SU Apply",
+        icon: "bx-check-double",
+        permission: "APPLICATIONS",
+    },
 ];
 
 // ADMIN opens every page; other permissions open only their own

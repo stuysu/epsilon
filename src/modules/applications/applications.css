@@ -1,0 +1,202 @@
+.apply-surface {
+    color: var(--text-primary);
+    min-height: 70vh;
+    padding-bottom: 2rem;
+}
+.apply-hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(
+        ellipse at center,
+        color-mix(in srgb, var(--beige) 10%, transparent),
+        transparent 65%
+    );
+    pointer-events: none;
+}
+/* the band is cream in every theme, so it sets its own colors */
+.apply-my-section {
+    --text-primary: #252118;
+    --text-secondary: #494238;
+    --text-tertiary: #5a5146;
+    --beige: #514823;
+    /* 5:1 or more on the band */
+    --apply-warning: #5c3a00;
+    --divider: rgba(65, 54, 36, 0.45);
+    --layer-primary: rgba(235, 226, 210, 0.18);
+    --layer-secondary: rgba(235, 226, 210, 0.5);
+    --layer-tertiary: rgba(245, 236, 220, 0.65);
+    /* Tailwind's --color-* resolve at :root, so they're set again here */
+    --color-typography-1: var(--text-primary);
+    --color-typography-2: var(--text-secondary);
+    --color-typography-3: var(--text-tertiary);
+    --color-beige: var(--beige);
+    --color-divider: var(--divider);
+    --color-layer-1: var(--layer-primary);
+    --color-layer-2: var(--layer-secondary);
+    --color-layer-3: var(--layer-tertiary);
+    color: var(--text-primary);
+    color-scheme: light;
+}
+.apply-my-section::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -3rem 0;
+    background: radial-gradient(
+        ellipse 110% 50% at 50% 50%,
+        #c6bdaf 78%,
+        #c2b7a7 88%,
+        rgba(179, 123, 66, 0.5) 94%,
+        transparent 100%
+    );
+    pointer-events: none;
+}
+.apply-markdown > * + * {
+    margin-top: 15px;
+}
+.apply-markdown p,
+.apply-markdown li {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+}
+/* markdown headings are shifted to h3–h6 */
+.apply-markdown :is(h3, h4, h5, h6) {
+    font-family: inherit;
+    color: var(--text-primary);
+    font-size: 1.125rem;
+    line-height: 1.5;
+    margin: 1.25rem 0 0.5rem;
+}
+.apply-markdown ul {
+    list-style: disc;
+    padding-left: 1.5rem;
+}
+.apply-markdown ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+}
+.apply-markdown blockquote {
+    border-left: 1px solid var(--divider);
+    padding-left: 1rem;
+}
+.apply-markdown pre {
+    overflow-x: auto;
+    padding: 1rem;
+    border-radius: 8px;
+    background: var(--layer-secondary);
+}
+/* neutral underlined links instead of the site accent, as in the design */
+:is(.apply-surface, body:has(.apply-surface) [role="dialog"]) a:not([class]),
+.apply-markdown a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.apply-markdown img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+.apply-markdown a:focus-visible {
+    outline: 2px solid var(--beige);
+    outline-offset: 3px;
+}
+.apply-markdown table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+.apply-markdown th,
+.apply-markdown td {
+    border: 1px solid var(--divider);
+    padding: 0.5rem;
+}
+@media (max-width: 639px) {
+    .apply-surface {
+        padding-top: 0.75rem;
+        padding-bottom: 4rem;
+    }
+    /* Apply stays above the bottom navigation while reading */
+    .apply-sticky-cta {
+        position: sticky;
+        bottom: calc(3rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
+        z-index: 10;
+    }
+}
+
+/* ContentDialog portals to body; limit its title treatment to the Apply router. */
+body:has(.apply-surface) [role="dialog"] > h3 {
+    font-family: "instrument-serif", Georgia, serif;
+    font-size: 2rem;
+    line-height: 1.25;
+    font-weight: 400;
+    font-variation-settings: "wght" 400;
+    color: var(--beige);
+    text-align: center;
+}
+
+/* Keep shared field styling elsewhere; Apply admin focus follows the beige palette. */
+:is(.apply-admin, body:has(.apply-admin) [role="dialog"])
+    .group:focus-within
+    > fieldset {
+    border-color: var(--beige) !important;
+}
+:is(.apply-admin, body:has(.apply-admin) [role="dialog"])
+    .group:focus-within
+    > span {
+    color: var(--beige) !important;
+}
+.apply-admin input[type="file"]:focus-visible {
+    outline: 2px solid var(--beige);
+    outline-offset: 4px;
+}
+
+/* the recruiting photo fades into the band, as in the design */
+.apply-recruit-image {
+    max-height: 520px;
+    mask-image: linear-gradient(to bottom, black 70%, transparent);
+}
+/* a sideways row from sm up; phones get a plain stack */
+@media (min-width: 640px) {
+    .apply-row > * {
+        flex: 0 0 min(82vw, 560px);
+        scroll-snap-align: start;
+    }
+}
+.apply-glow:enabled {
+    box-shadow: 0 0 32px color-mix(in srgb, var(--beige) 35%, transparent);
+}
+/* Figma: 1px beige lines at half strength */
+.apply-line {
+    border-color: color-mix(in srgb, var(--beige) 50%, transparent);
+}
+/* Figma's main call to action: 54px, 20px bold, gradient with a soft glow */
+.apply-cta {
+    display: inline-flex;
+    height: 54px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 8px;
+    padding: 0 21px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 0.95;
+    color: #0e0e0e;
+    text-decoration: none;
+    background: linear-gradient(63deg, #b6b684 2%, #b2b260 53%, #686846 98%);
+    box-shadow:
+        0 4px 25px rgba(162, 162, 91, 0.25),
+        inset 0 0 2px rgba(255, 255, 255, 0.3);
+}
+.apply-cta:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+.apply-cta:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}

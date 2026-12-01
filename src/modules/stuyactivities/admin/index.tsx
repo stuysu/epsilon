@@ -78,15 +78,19 @@ const AdminRouter = () => {
             <AdminNav links={links} />
             <Routes>
                 <Route path="/" Component={AdminRedirect} />
-                {ALL_LINKS.map(({ to, permission }) => (
-                    <Route
-                        key={to}
-                        path={to.slice("/admin".length)}
-                        Component={
-                            canOpen(user, permission) ? PAGES[to] : Restricted
-                        }
-                    />
-                ))}
+                {ALL_LINKS.filter(({ to }) => to.startsWith("/admin/")).map(
+                    ({ to, permission }) => (
+                        <Route
+                            key={to}
+                            path={to.slice("/admin".length)}
+                            Component={
+                                canOpen(user, permission)
+                                    ? PAGES[to]
+                                    : Restricted
+                            }
+                        />
+                    ),
+                )}
                 <Route path="/*" Component={AdminRedirect} />
             </Routes>
         </div>

@@ -16,6 +16,7 @@ import { PUBLIC_URL, SUPPORT_EMAIL } from "../../../config/constants";
 import pressable from "../../../utils/pressable";
 import useOnChange from "../../../utils/useOnChange";
 import {
+    isApplyPath,
     isOpportunitiesPath,
     isStuyActivitiesPath,
     topNavItems,
@@ -36,7 +37,8 @@ const linkStyle: CSSProperties = {
 
 type TopNavItem = (typeof topNavItems)[number];
 
-const itemHref = (item: TopNavItem) => ("url" in item ? item.url : item.path);
+const itemHref = (item: TopNavItem): string =>
+    "url" in item ? String(item.url) : item.path;
 
 type ItemLinkProps = Omit<
     React.AnchorHTMLAttributes<HTMLAnchorElement>,
@@ -399,6 +401,8 @@ const NavBar: FC = () => {
     const getActivePaths = (item: TopNavItem): string[] => [item.path];
 
     const isPageOptnActive = (item: TopNavItem): boolean => {
+        if (!item.external && item.path === "/apply")
+            return isApplyPath(location.pathname);
         if (!item.external && item.path === "/stuyactivities") {
             if (isOrgPage) return true;
             return isStuyActivitiesPath(location.pathname);
@@ -447,6 +451,8 @@ const NavBar: FC = () => {
         }
 
         const currentIndex = itemsToRender.findIndex((item) => {
+            if (!item.external && item.path === "/apply")
+                return isApplyPath(location.pathname);
             if (!item.external && item.path === "/stuyactivities") {
                 return isStuyActivitiesPath(location.pathname) || isOrgPage;
             }
@@ -929,6 +935,15 @@ const NavBar: FC = () => {
                                     aria-hidden="true"
                                 ></i>
                             </div>
+                            {!isMobile &&
+                                item.path === "/apply" &&
+                                isPageOptnActive(item) && (
+                                    <span
+                                        data-active-nav-underline
+                                        aria-hidden="true"
+                                        className="absolute inset-x-0 bottom-0 h-px bg-typography-1 pointer-events-none"
+                                    />
+                                )}
                             {!isMobile && (
                                 <span
                                     style={{
@@ -1007,8 +1022,8 @@ const NavBar: FC = () => {
                         </div>
                     )}
 
-                    {/* Animated underline */}
-                    {!isMobile && (
+                    {/* Apply owns its underline so fonts and layout changes cannot offset it. */}
+                    {!isMobile && !isApplyPath(location.pathname) && (
                         <div
                             className="absolute bottom-0 h-px bg-typography-1 pointer-events-none transition-[left,width] duration-300 motion-reduce:transition-none"
                             style={{

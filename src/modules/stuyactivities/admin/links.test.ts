@@ -7,7 +7,9 @@ describe("admin links", () => {
     });
     it("gives other permissions only their own pages", () => {
         expect(getLinks({ permissions: [] })).toEqual([]);
-        expect(getLinks({ permissions: ["APPLICATIONS"] })).toEqual([]);
+        expect(
+            getLinks({ permissions: ["APPLICATIONS"] }).map((link) => link.to),
+        ).toEqual(["/apply/admin"]);
         expect(canOpen({ permissions: ["VALENTINES"] }, "VALENTINES")).toBe(
             true,
         );

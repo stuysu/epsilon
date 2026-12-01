@@ -2,6 +2,7 @@ import React, { FC, useContext } from "react";
 import { Link, useLocation } from "react-router-dom";
 import UserContext from "../../../contexts/UserContext";
 import {
+    isApplyPath,
     isOpportunitiesPath,
     isStuyActivitiesPath,
     OPPORTUNITY_SUBMISSION_URL,
@@ -9,6 +10,7 @@ import {
 import useMediaQuery from "../../../utils/useMediaQuery";
 import { getLinks } from "../../../modules/stuyactivities/admin/links";
 import revealOnKeyboardFocus from "../../../utils/revealOnKeyboardFocus";
+import hasPermission from "../../../utils/hasPermission";
 
 const STUY_ACTIVITIES_ITEMS = [
     { label: "Catalog", path: "/stuyactivities" },
@@ -29,6 +31,11 @@ const OPPORTUNITIES_ITEMS = [
     },
 ];
 
+const APPLY_ITEMS = [
+    { label: "Applications", path: "/apply" },
+    { label: "Disclosures", path: "/apply/disclosures" },
+];
+
 // matches the paragraph text these links used to be, without the link underline;
 // the current page is shown brighter, as before
 const ITEM_CLASS =
@@ -41,21 +48,38 @@ const SubNavBar: FC = () => {
 
     const isOnStuyActivitiesPage = isStuyActivitiesPath(location.pathname);
     const isOnOpportunitiesPage = isOpportunitiesPath(location.pathname);
-    if (!isOnStuyActivitiesPage && !isOnOpportunitiesPage) return null;
+    const isOnApplyPage = isApplyPath(location.pathname);
+    if (!isOnStuyActivitiesPage && !isOnOpportunitiesPage && !isOnApplyPage)
+        return null;
 
     const items: { label: string; path: string; external?: boolean }[] =
-        isOnOpportunitiesPage ? OPPORTUNITIES_ITEMS : STUY_ACTIVITIES_ITEMS;
+        isOnOpportunitiesPage
+            ? OPPORTUNITIES_ITEMS
+            : isOnApplyPage
+              ? APPLY_ITEMS
+              : STUY_ACTIVITIES_ITEMS;
+    const adminPath = isOnOpportunitiesPage
+        ? "/opportunities/admin"
+        : isOnApplyPage
+          ? "/apply/admin"
+          : "/admin";
     // only full admins publish bulletins
-    const adminPath = isOnOpportunitiesPage ? "/opportunities/admin" : "/admin";
     const adminLink = isOnOpportunitiesPage
         ? user.permission === "ADMIN" && {
               label: "Opportunities Admin",
               path: adminPath,
           }
-        : getLinks(user).length > 0 && {
-              label: "Admin Panel",
-              path: adminPath,
-          };
+        : isOnApplyPage
+          ? hasPermission(user, "ADMIN", "APPLICATIONS") && {
+                label: "Admin",
+                path: adminPath,
+            }
+          : getLinks(user).some((link) => link.to.startsWith("/admin/"))
+            ? { label: "Admin Panel", path: adminPath }
+            : hasPermission(user, "APPLICATIONS") && {
+                  label: "SU Apply Admin",
+                  path: "/apply/admin",
+              };
     const isAdminPage =
         location.pathname === adminPath ||
         location.pathname.startsWith(`${adminPath}/`);
@@ -63,7 +87,11 @@ const SubNavBar: FC = () => {
     return (
         <nav
             aria-label={
-                isOnOpportunitiesPage ? "Opportunities" : "StuyActivities"
+                isOnOpportunitiesPage
+                    ? "Opportunities"
+                    : isOnApplyPage
+                      ? "SU Apply"
+                      : "StuyActivities"
             }
             // the scroller clips its content: pb-2 leaves room for the focus
             // outline and -mb-2 cancels it out so the layout doesn't move.

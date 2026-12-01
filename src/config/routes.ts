@@ -61,10 +61,15 @@ export const topNavItems = [
     },
     {
         label: "SU Apply",
-        url: "https://applications.stuysu.org/",
-        path: "/none",
-        icon: "bx bx-check-circle",
-        external: true,
+        path: "/apply",
+        icon: "bx bx-check-double",
+        external: false,
     },
     { label: "About", path: "/about", icon: "bx bx-file", external: false },
 ] as const;
+
+export const APPLY_PATHS = ["/apply"] as const;
+export const isApplyPath = (pathname: string) =>
+    APPLY_PATHS.some(
+        (path) => pathname === path || pathname.startsWith(path + "/"),
+    );

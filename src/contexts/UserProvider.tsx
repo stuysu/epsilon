@@ -13,6 +13,7 @@ import { ThemeContext } from "./ThemeProvider";
 import { useLocation } from "react-router-dom";
 import UnauthorizedAccount from "../modules/home/UnauthorizedAccount";
 import { SUPPORT_EMAIL } from "../config/constants";
+import { clearAnonymitySecret } from "../modules/applications/lib/local";
 
 const signedOut: UserContextType = {
     signed_in: false,
@@ -204,6 +205,7 @@ const UserProvider = ({ children }: { children: React.ReactNode }) => {
             } else {
                 setUnauthorizedEmail(undefined);
                 setValue(signedOut);
+                clearAnonymitySecret();
             }
         };
         const { data } = supabase.auth.onAuthStateChange((event) => {
@@ -211,6 +213,7 @@ const UserProvider = ({ children }: { children: React.ReactNode }) => {
                 loadedEmail.current = undefined;
                 setUnauthorizedEmail(undefined);
                 setValue(signedOut);
+                clearAnonymitySecret();
             } else if (event === "SIGNED_IN") {
                 // auth calls inside the callback can deadlock, so defer
                 setTimeout(sync, 0);
