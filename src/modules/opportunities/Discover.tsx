@@ -147,8 +147,9 @@ const Discover = () => {
                         Stuyvesant community.
                     </p>
                     <p>
-                        To set up a meeting with Mr. Blumm to discuss
-                        internships and opportunities, please email him at{" "}
+                        To set up an in-person or afterschool Zoom meeting with
+                        Mr. Blumm to discuss internships and opportunities,
+                        please email him at{" "}
                         <a
                             href={`mailto:${COORDINATOR_EMAIL}`}
                             className={EMAIL_LINK_CLASS}
@@ -157,7 +158,8 @@ const Discover = () => {
                         </a>
                         .
                         <br />
-                        His office is in Room 239.
+                        His office is in Room 239 and his regular office hours
+                        are 10AM-5PM, Tuesdays and Wednesdays.
                     </p>
                     <p>
                         The collection of SOB resources is supported by funding
