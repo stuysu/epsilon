@@ -1,10 +1,14 @@
 import React, { useState } from "react";
 import { PUBLIC_URL } from "../../config/constants";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Checkbox } from "radix-ui";
 import Divider from "../../components/ui/Divider";
 import usePageMeta from "../../utils/usePageMeta";
+import { isRegulationsConfirmed } from "./regulationsConfirmed";
+
+const ACTION_CLASS =
+    "text text-accent text-left cursor-pointer rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1";
+const ACTION_ICON = "bx bx-chevron-right bx-md relative top-[10px]";
 
 const CharterLanding = () => {
     usePageMeta(
@@ -15,7 +19,11 @@ const CharterLanding = () => {
     const navigate = useNavigate();
     const title = "Apply for a StuyActivities Charter";
     const [isImgLoaded, isIsImgLoaded] = useState(false);
-    const [agreed, setAgreed] = useState(false);
+    const location = useLocation();
+    const agreed =
+        isRegulationsConfirmed() ||
+        (location.state as { regulationsConfirmed?: boolean } | null)
+            ?.regulationsConfirmed === true;
 
     return (
         <div>
@@ -131,53 +139,42 @@ const CharterLanding = () => {
                             <div className={"py-3 w-full"}>
                                 <Divider />
                             </div>
-                            <div className="flex items-center gap-3">
-                                <Checkbox.Root
-                                    id="agree-regulations"
-                                    checked={agreed}
-                                    onCheckedChange={(checked) =>
-                                        setAgreed(!!checked)
-                                    }
-                                    className="h-5 min-w-5 rounded-sm border border-typography-2 bg-transparent flex items-center justify-center focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1"
-                                    aria-label="Agree to Clubs & Pubs Regulations"
-                                >
-                                    <Checkbox.Indicator>
-                                        <i className="bx bx-check text-typography-1 text-lg"></i>
-                                    </Checkbox.Indicator>
-                                </Checkbox.Root>
-                                <label
-                                    htmlFor="agree-regulations"
-                                    className="select-none"
-                                >
-                                    <p>
-                                        I have read and agree to the{" "}
-                                        <a href={"/rules"}>
-                                            Clubs & Pubs Regulations
-                                        </a>
-                                        .
+                            {/* one action at a time: read the rules, then start */}
+                            {agreed ? (
+                                <>
+                                    <p className="flex items-center gap-2">
+                                        <i
+                                            className="bx bx-check-circle text-lg text-accent"
+                                            aria-hidden="true"
+                                        />
+                                        You confirmed the Clubs & Pubs
+                                        Regulations.
                                     </p>
-                                </label>
-                            </div>
-                            {/* a real button, so the keyboard reaches it; it stays
-                                unavailable until the requirements are agreed to */}
-                            <button
-                                type="button"
-                                disabled={!agreed}
-                                onClick={() => navigate("/create")}
-                                className={
-                                    "text text-accent text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1 " +
-                                    (agreed
-                                        ? "cursor-pointer"
-                                        : "cursor-not-allowed opacity-50")
-                                }
-                            >
-                                Start Application
-                                <i
-                                    className={
-                                        "bx bx-chevron-right bx-md relative top-[10px]"
-                                    }
-                                ></i>
-                            </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate("/create")}
+                                        className={ACTION_CLASS}
+                                    >
+                                        Start Application
+                                        <i className={ACTION_ICON} />
+                                    </button>
+                                </>
+                            ) : (
+                                <>
+                                    <p>
+                                        Read the Clubs & Pubs Regulations and
+                                        confirm at the bottom to start your
+                                        application.
+                                    </p>
+                                    <Link
+                                        to="/rules?confirm=1"
+                                        className={`${ACTION_CLASS} no-underline`}
+                                    >
+                                        Read the Regulations
+                                        <i className={ACTION_ICON} />
+                                    </Link>
+                                </>
+                            )}
                         </div>
                         <div
                             className={

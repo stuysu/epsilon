@@ -1,5 +1,8 @@
 import React from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import usePageMeta from "../../utils/usePageMeta";
+import AsyncButton from "../../components/ui/buttons/AsyncButton";
+import { confirmRegulations } from "./regulationsConfirmed";
 
 const ExtLink = ({ href, children }: { href: string; children: string }) => (
     <a href={href} target="_blank" rel="noreferrer">
@@ -46,6 +49,10 @@ const Regulations = () => {
         "StuySU Clubs & Pubs Regulations - Epsilon",
         "Official regulations for clubs at Stuyvesant High School, including guidelines for meetings, funding, and room usage.",
     );
+    const navigate = useNavigate();
+    // opened from the charter page, which waits for this confirmation
+    const [searchParams] = useSearchParams();
+    const confirming = searchParams.get("confirm") === "1";
 
     return (
         <div className={"p-10 max-sm:mb-32"}>
@@ -478,6 +485,26 @@ const Regulations = () => {
                         CHARTER OF ANY CLUB THAT FAILS TO FOLLOW THESE
                         REGULATIONS WITHOUT PRIOR NOTICE.
                     </p>
+
+                    {confirming && (
+                        <div className="mb-10 flex flex-col items-start gap-3">
+                            <p>
+                                By confirming, you agree that your club will
+                                follow these regulations.
+                            </p>
+                            <AsyncButton
+                                isPrimary
+                                onClick={() => {
+                                    confirmRegulations();
+                                    navigate("/charter", {
+                                        state: { regulationsConfirmed: true },
+                                    });
+                                }}
+                            >
+                                I have read and agree to these regulations
+                            </AsyncButton>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
