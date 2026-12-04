@@ -189,7 +189,6 @@ const DaySchedule = ({
                                     end_time={meeting.end_time}
                                     org_name={meeting.organizations?.name}
                                     org_picture={meeting.organizations?.picture}
-                                    is_public={meeting.is_public}
                                     room_name={meeting.rooms?.name}
                                     advisor={meeting.advisor}
                                 ></UpcomingMeeting>

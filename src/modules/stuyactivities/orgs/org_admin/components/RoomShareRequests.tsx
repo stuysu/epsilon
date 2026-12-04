@@ -5,7 +5,6 @@ import AsyncButton from "../../../../../components/ui/buttons/AsyncButton";
 import Avatar from "../../../../../components/ui/Avatar";
 import ContentDialog from "../../../../../components/ui/overlays/ContentDialog";
 import TextField from "../../../../../components/ui/input/TextField";
-import SwitchField from "../../../../../components/ui/input/SwitchField";
 import CheckboxField from "../../../../../components/ui/input/CheckboxField";
 import { toNewYork } from "../../../../../utils/NewYorkTime";
 import { functionErrorText } from "../../../../../utils/FunctionErrors";
@@ -34,7 +33,6 @@ const AcceptDialog = ({
     const [title, setTitle] = useState(invite.title);
     const [useHost, setUseHost] = useState(true);
     const [description, setDescription] = useState(invite.description);
-    const [isPublic, setIsPublic] = useState(true);
 
     const accept = async () => {
         if (!title.trim()) {
@@ -48,7 +46,6 @@ const AcceptDialog = ({
             accept: true,
             title: title.trim(),
             description,
-            is_public: isPublic,
         });
         if (error) {
             enqueueSnackbar(
@@ -124,12 +121,6 @@ const AcceptDialog = ({
                 fullWidth
                 multiline
                 sx={{ marginTop: "12px" }}
-            />
-            <SwitchField
-                checked={isPublic}
-                onChange={setIsPublic}
-                className="mt-2.5"
-                label="Public"
             />
             <p className="mt-1 text-sm text-typography-2">
                 Your members and faculty advisors are emailed about the meeting.

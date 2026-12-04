@@ -23,7 +23,6 @@ type CalendarMeeting = {
     id: number;
     title: string;
     description: string;
-    is_public: boolean;
     start_time: string;
     end_time: string;
     rooms: {

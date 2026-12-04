@@ -19,7 +19,6 @@ type Props = {
     description?: string;
     start_time?: string;
     end_time?: string;
-    is_public?: boolean;
     room_name?: string;
     advisor?: string;
     org_name?: string;
@@ -38,7 +37,6 @@ const OrgMeeting = ({
     description,
     start_time = "",
     end_time = "",
-    is_public,
     room_name,
     advisor,
     org_name,
@@ -87,18 +85,7 @@ const OrgMeeting = ({
                 {...pressable(() => setOpen(true))}
             >
                 <div className={"min-w-0 flex-1 basis-56"}>
-                    <h4 className={"wrap-break-word"}>
-                        {title}
-                        {!is_public && (
-                            <i
-                                role="img"
-                                aria-label="Private"
-                                className={
-                                    "bx bx-lock ml-1.5 align-[-1px] text-sm text-typography-2"
-                                }
-                            />
-                        )}
-                    </h4>
+                    <h4 className={"wrap-break-word"}>{title}</h4>
                     {!!shared_with?.length && (
                         <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-typography-2">
                             <i aria-hidden="true" className="bx bx-group" />
@@ -230,7 +217,6 @@ const OrgMeeting = ({
                 id={id}
                 title={title}
                 open={open}
-                isPublic={is_public}
                 description={description}
                 startTime={start_time}
                 endTime={end_time}

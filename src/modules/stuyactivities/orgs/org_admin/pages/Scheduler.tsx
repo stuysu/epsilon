@@ -39,7 +39,6 @@ const Scheduler = () => {
         start: string | undefined;
         end: string | undefined;
         room: number | undefined;
-        isPublic: boolean | undefined;
         advisor: string | undefined;
         hostMeetingId?: number | null;
         editing: boolean;
@@ -50,7 +49,6 @@ const Scheduler = () => {
         start: undefined,
         end: undefined,
         room: undefined,
-        isPublic: undefined,
         advisor: undefined,
         editing: false,
     });
@@ -82,7 +80,6 @@ const Scheduler = () => {
             room_name={meeting.rooms?.name}
             org_name={organization.name}
             org_picture={organization.picture || ""}
-            is_public={meeting.is_public}
             advisor={meeting.advisor}
             shared_with={meeting.id ? partners.get(meeting.id) : undefined}
             shareUnknown={!partnersLoaded && !meeting.host_meeting_id}
@@ -97,7 +94,6 @@ const Scheduler = () => {
                               start: meeting.start_time,
                               end: meeting.end_time,
                               room: meeting.rooms?.id,
-                              isPublic: meeting.is_public,
                               advisor: meeting.advisor,
                               hostMeetingId: meeting.host_meeting_id,
                               editing: true,
@@ -160,7 +156,6 @@ const Scheduler = () => {
                                 start: undefined,
                                 end: undefined,
                                 room: undefined,
-                                isPublic: undefined,
                                 advisor: undefined,
                                 editing: true,
                             })
@@ -219,7 +214,6 @@ const Scheduler = () => {
                     room_id={editState.room}
                     start={editState.start}
                     end={editState.end}
-                    isPublic={editState.isPublic}
                     advisor={editState.advisor}
                     hostMeetingId={editState.hostMeetingId}
                     open={editState.editing}
@@ -231,7 +225,6 @@ const Scheduler = () => {
                             start: undefined,
                             end: undefined,
                             room: undefined,
-                            isPublic: undefined,
                             advisor: undefined,
                             editing: false,
                         });

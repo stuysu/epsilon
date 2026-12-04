@@ -3,8 +3,7 @@ import SortSelect from "../../../../components/ui/input/SortSelect";
 import FilterSelect from "../../../../components/ui/input/FilterSelect";
 
 export type MeetingSort = "soonest" | "newest" | "oldest" | "name" | "nameDesc";
-export type MeetingFilter =
-    "all" | "inPerson" | "virtual" | "public" | "private";
+export type MeetingFilter = "all" | "inPerson" | "virtual";
 
 const sortOptions: { value: MeetingSort; label: string }[] = [
     { value: "soonest", label: "Soonest first" },
@@ -18,8 +17,6 @@ const filterOptions: { value: MeetingFilter; label: string }[] = [
     { value: "all", label: "All meetings" },
     { value: "inPerson", label: "In person" },
     { value: "virtual", label: "Virtual" },
-    { value: "public", label: "Public" },
-    { value: "private", label: "Private" },
 ];
 
 type SearchableMeeting = {
@@ -27,7 +24,6 @@ type SearchableMeeting = {
     description?: string;
     start_time?: string;
     end_time?: string;
-    is_public?: boolean;
     rooms?: { name?: string } | null;
 };
 
@@ -51,9 +47,7 @@ export const arrangeMeetings = <T extends SearchableMeeting>(
                         .includes(q)) &&
                 (filter === "all" ||
                     (filter === "inPerson" && !isVirtual(m)) ||
-                    (filter === "virtual" && isVirtual(m)) ||
-                    (filter === "public" && m.is_public) ||
-                    (filter === "private" && !m.is_public)),
+                    (filter === "virtual" && isVirtual(m))),
         )
         .sort((a, b) => {
             if (sort === "name" || sort === "nameDesc") {

@@ -41,7 +41,6 @@ const Audit = () => {
                                     }
                                     start_time={meeting.start_time || ""}
                                     end_time={meeting.end_time || ""}
-                                    is_public={meeting.is_public || false}
                                     room_name={meeting.rooms?.name || "Virtual"}
                                     advisor={meeting.advisor}
                                     org_name={organization.name || "No Org"}

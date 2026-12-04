@@ -18,7 +18,6 @@ type Props = {
     url?: string;
     title?: string;
     open: boolean;
-    isPublic?: boolean;
     description?: string;
     startTime?: string;
     endTime?: string;
@@ -34,7 +33,6 @@ const MeetingPreview = ({
     url,
     title,
     open,
-    isPublic,
     description,
     startTime,
     endTime,
@@ -177,19 +175,6 @@ const MeetingPreview = ({
                                                 )}
                                             />
                                             <RoomChip roomName={roomName} />
-                                            <MeetingChip
-                                                icon={
-                                                    isPublic
-                                                        ? "bx-globe"
-                                                        : "bx-lock"
-                                                }
-                                                iconClass="text-typography-2"
-                                                label={
-                                                    isPublic
-                                                        ? "Public Meeting"
-                                                        : "Private Meeting"
-                                                }
-                                            />
                                             {advisor?.trim() ? (
                                                 <MeetingChip
                                                     icon="bx-user"
