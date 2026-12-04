@@ -497,7 +497,10 @@ const Regulations = () => {
                                 onClick={() => {
                                     confirmRegulations();
                                     navigate("/charter", {
-                                        state: { regulationsConfirmed: true },
+                                        state: {
+                                            regulationsConfirmed: true,
+                                            restoreScroll: true,
+                                        },
                                     });
                                 }}
                             >
