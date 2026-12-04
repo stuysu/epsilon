@@ -129,12 +129,16 @@ const CharterLanding = () => {
                                 Prior to initiating the chartering process, you
                                 must review the Clubs & Pubs Regulations. These
                                 regulations are binding upon all activities and
-                                must be adhered to without exception. Once you
-                                have ensured that your proposed Activity is
-                                fully compliant with these regulations, you may
-                                proceed below. Your charter submission will be
-                                publicly accessible. It is your responsibility
-                                to offer comprehensive and truthful responses.
+                                must be adhered to without exception. It is your
+                                responsibility to offer comprehensive and
+                                truthful responses.
+                                <br />
+                                <br />
+                                Have questions? Check the{" "}
+                                <Link to="/activities-support">
+                                    StuyActivities FAQ
+                                </Link>
+                                .
                             </p>
                             <div className={"py-3 w-full"}>
                                 <Divider />
