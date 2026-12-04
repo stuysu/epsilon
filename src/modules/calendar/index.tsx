@@ -28,7 +28,6 @@ const loadDay = async (day: Dayjs) => {
       id,
       title,
       description,
-      is_public,
       start_time,
       end_time,
       rooms (

@@ -56,7 +56,6 @@ const AdminUpsertMeeting = ({
     room_id,
     start,
     end,
-    isPublic,
     open,
     advisor,
     hostMeetingId,
@@ -69,7 +68,6 @@ const AdminUpsertMeeting = ({
     room_id?: number;
     start?: string;
     end?: string;
-    isPublic?: boolean;
     open: boolean;
     advisor?: string;
     hostMeetingId?: number | null;
@@ -101,10 +99,6 @@ const AdminUpsertMeeting = ({
     );
     const onDay = (t: Dayjs | null) =>
         t && t.year(day.year()).month(day.month()).date(day.date());
-
-    const [isPub, setIsPub] = useState(
-        isPublic === undefined ? true : isPublic,
-    );
 
     const [virtualConfirmed, setVirtualConfirmed] = useState(false);
     const [virtualTouched, setVirtualTouched] = useState(false);
@@ -616,7 +610,6 @@ const AdminUpsertMeeting = ({
                               end_time: wallClockToISO(endTime),
                               advisor: meetingAdvisor.trim(),
                           }),
-                    is_public: isPub,
                     silent: !notifyMembers,
                 },
             });
@@ -631,7 +624,6 @@ const AdminUpsertMeeting = ({
                     room_id: roomId || null,
                     start_time: wallClockToISO(startTime),
                     end_time: wallClockToISO(endTime),
-                    is_public: isPub,
                     advisor: meetingAdvisor.trim(),
                     silent: !notifyMembers,
                     share_with: shareIds,
@@ -869,12 +861,6 @@ const AdminUpsertMeeting = ({
                 fullWidth
                 multiline
                 sx={{ marginTop: "16px" }}
-            />
-            <SwitchField
-                checked={isPub}
-                onChange={setIsPub}
-                className="mt-2.5"
-                label="Public"
             />
             {!isCoHost && (
                 <div className="mt-4">

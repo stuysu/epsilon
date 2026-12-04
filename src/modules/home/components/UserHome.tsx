@@ -35,7 +35,6 @@ type meetingType = {
     rooms: {
         name: string;
     };
-    is_public: boolean;
     advisor: string;
 };
 
@@ -90,7 +89,6 @@ const UserHome = () => {
                     rooms (
                         name
                     ),
-                    is_public,
                     advisor
                 `,
                 )
@@ -285,7 +283,6 @@ const UserHome = () => {
                                             meeting.organizations.picture
                                         }
                                         room_name={meeting.rooms?.name}
-                                        is_public={meeting.is_public}
                                         advisor={meeting.advisor}
                                     />
                                 ))}

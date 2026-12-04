@@ -14,7 +14,6 @@ const UpcomingMeeting = ({
     org_name,
     org_picture,
     room_name,
-    is_public,
     advisor,
 }: {
     id: number;
@@ -26,7 +25,6 @@ const UpcomingMeeting = ({
     org_name: string;
     org_picture: string;
     room_name?: string;
-    is_public: boolean;
     advisor: string;
     sx?: object;
 }) => {
@@ -40,14 +38,7 @@ const UpcomingMeeting = ({
                 {...pressable(() => setOpen(true))}
             >
                 <div className="relative flex min-w-0 gap-3 lg:min-w-56 lg:flex-1">
-                    <div
-                        className={[
-                            "min-w-10 w-10 h-10 rounded-md overflow-hidden relative",
-                            !is_public
-                                ? "[mask:radial-gradient(circle_0.8rem_at_2.4rem_2.3rem,transparent_98%,#000_100%)] [-webkit-mask:radial-gradient(circle_0.8rem_at_2.4rem_2.3rem,transparent_98%,#000_100%)]"
-                                : "",
-                        ].join(" ")}
-                    >
+                    <div className="min-w-10 w-10 h-10 rounded-md overflow-hidden relative">
                         <Avatar.Root className="size-full">
                             <Avatar.Image
                                 className="size-full object-cover"
@@ -62,10 +53,6 @@ const UpcomingMeeting = ({
                             </Avatar.Fallback>
                         </Avatar.Root>
                     </div>
-
-                    {!is_public && (
-                        <i className="bx bx-lock absolute z-10 -bottom-0.5 left-7 text-base leading-none text-typography-1" />
-                    )}
 
                     <div className="w-full min-w-0 pt-1 wrap-anywhere">
                         <h4>{title}</h4>
@@ -89,7 +76,6 @@ const UpcomingMeeting = ({
                 url={url}
                 title={title}
                 open={open}
-                isPublic={is_public}
                 description={description}
                 startTime={start_time}
                 endTime={end_time}

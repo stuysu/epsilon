@@ -117,7 +117,6 @@ interface Meeting {
     organizations?: Partial<Organization>;
     attendance?: Partial<Attendance>[];
     rooms?: Partial<Room>;
-    is_public: boolean;
     title: string;
     description: string;
     start_time: string;

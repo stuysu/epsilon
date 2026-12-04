@@ -56,7 +56,6 @@ const Meetings = () => {
                                         description={meeting.description}
                                         start_time={meeting.start_time}
                                         end_time={meeting.end_time}
-                                        is_public={meeting.is_public}
                                         room_name={meeting.rooms?.name}
                                         advisor={meeting.advisor}
                                         shared_with={partners.get(

@@ -100,7 +100,6 @@ const orgColumns = (access: OrgAccess, signedIn: boolean) => `
     ),
     meetings (
         id,
-        is_public,
         title,
         description,
         start_time,
