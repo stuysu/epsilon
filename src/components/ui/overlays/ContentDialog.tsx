@@ -10,14 +10,18 @@ export default function ContentDialog({
     onClose,
     actions,
     children,
+    focusContent = false,
 }: {
     title: string;
     open: boolean;
     onClose: () => void;
     actions?: React.ReactNode;
     children: React.ReactNode;
+    // for reading: focus starts on the text so arrow keys scroll it
+    focusContent?: boolean;
 }) {
     const openerRef = useRef<HTMLElement | null>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
 
     return (
         <Dialog.Root
@@ -29,7 +33,7 @@ export default function ContentDialog({
             <AnimatePresence mode="wait">
                 {open && (
                     <Dialog.Portal forceMount>
-                        <div className="fixed inset-0 z-50 flex items-center justify-center">
+                        <div className="fixed inset-0 z-1100 flex items-center justify-center">
                             <Dialog.Overlay asChild>
                                 <motion.div
                                     className="absolute inset-0 bg-blurDark backdrop-blur-xl"
@@ -44,10 +48,14 @@ export default function ContentDialog({
                                 asChild
                                 aria-describedby={undefined}
                                 onInteractOutside={keepOpenOnToast}
-                                onOpenAutoFocus={() => {
+                                onOpenAutoFocus={(event) => {
                                     // there is no Dialog.Trigger, so remember what opened the dialog
                                     openerRef.current =
                                         document.activeElement as HTMLElement | null;
+                                    if (focusContent) {
+                                        event.preventDefault();
+                                        contentRef.current?.focus();
+                                    }
                                 }}
                                 onCloseAutoFocus={(event) => {
                                     event.preventDefault();
@@ -56,7 +64,7 @@ export default function ContentDialog({
                                 }}
                             >
                                 <motion.div
-                                    className="relative flex max-h-[calc(100dvh-1.5rem)] w-[min(600px,calc(100vw-1.5rem))] sm:max-h-[90vh] sm:w-[min(600px,92vw)] flex-col rounded-2xl border border-divider bg-layer-1 shadow-2xl"
+                                    className="relative flex max-h-[calc(100dvh-1.5rem)] w-[min(600px,calc(100vw-1.5rem))] sm:max-h-[90vh] sm:w-[min(600px,92vw)] flex-col rounded-2xl border border-divider bg-layer-1 shadow-2xl [@media(max-height:400px)]:overflow-y-auto"
                                     initial={{ opacity: 0, y: 20, scale: 0.95 }}
                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                     exit={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -67,7 +75,19 @@ export default function ContentDialog({
                                             {title}
                                         </h3>
                                     </Dialog.Title>
-                                    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-6">
+                                    {/* on very short screens (400% zoom) the whole dialog scrolls instead,
+                                        so the actions stay reachable */}
+                                    <div
+                                        ref={contentRef}
+                                        tabIndex={focusContent ? 0 : undefined}
+                                        role={
+                                            focusContent ? "region" : undefined
+                                        }
+                                        aria-label={
+                                            focusContent ? title : undefined
+                                        }
+                                        className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-6 rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-typography-1 [@media(max-height:400px)]:flex-none [@media(max-height:400px)]:overflow-visible"
+                                    >
                                         {children}
                                     </div>
                                     {actions && (

@@ -65,7 +65,7 @@ export default function UserDialog({
             >
                 {open && (
                     <Dialog.Portal forceMount>
-                        <div className="fixed inset-0 z-50 flex items-center justify-center">
+                        <div className="fixed inset-0 z-1100 flex items-center justify-center">
                             <Dialog.Overlay asChild>
                                 <motion.div
                                     className="absolute inset-0 bg-blurDark backdrop-blur-xl"

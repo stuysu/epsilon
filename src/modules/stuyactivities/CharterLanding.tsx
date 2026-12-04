@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { PUBLIC_URL } from "../../config/constants";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import Divider from "../../components/ui/Divider";
 import usePageMeta from "../../utils/usePageMeta";
-import { isRegulationsConfirmed } from "./regulationsConfirmed";
+import RegulationsDialog from "./RegulationsDialog";
 
 const ACTION_CLASS =
     "text text-accent text-left cursor-pointer rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1";
@@ -19,11 +19,17 @@ const CharterLanding = () => {
     const navigate = useNavigate();
     const title = "Apply for a StuyActivities Charter";
     const [isImgLoaded, isIsImgLoaded] = useState(false);
-    const location = useLocation();
-    const agreed =
-        isRegulationsConfirmed() ||
-        (location.state as { regulationsConfirmed?: boolean } | null)
-            ?.regulationsConfirmed === true;
+    const [readingRules, setReadingRules] = useState(false);
+    const [agreed, setAgreed] = useState(false);
+    const startRef = useRef<HTMLButtonElement>(null);
+
+    // the button that opened the popup is gone, so focus moves to the next step
+    // once the popup has finished closing
+    useEffect(() => {
+        if (!agreed) return;
+        const timer = setTimeout(() => startRef.current?.focus(), 300);
+        return () => clearTimeout(timer);
+    }, [agreed]);
 
     return (
         <div>
@@ -155,6 +161,7 @@ const CharterLanding = () => {
                                         Regulations.
                                     </p>
                                     <button
+                                        ref={startRef}
                                         type="button"
                                         onClick={() => navigate("/create")}
                                         className={ACTION_CLASS}
@@ -167,18 +174,27 @@ const CharterLanding = () => {
                                 <>
                                     <p>
                                         Read the Clubs & Pubs Regulations and
-                                        confirm at the bottom to start your
+                                        confirm at the end to start your
                                         application.
                                     </p>
-                                    <Link
-                                        to="/rules?confirm=1"
-                                        className={`${ACTION_CLASS} no-underline`}
+                                    <button
+                                        type="button"
+                                        onClick={() => setReadingRules(true)}
+                                        className={ACTION_CLASS}
                                     >
                                         Read the Regulations
                                         <i className={ACTION_ICON} />
-                                    </Link>
+                                    </button>
                                 </>
                             )}
+                            <RegulationsDialog
+                                open={readingRules}
+                                onClose={() => setReadingRules(false)}
+                                onConfirm={() => {
+                                    setAgreed(true);
+                                    setReadingRules(false);
+                                }}
+                            />
                         </div>
                         <div
                             className={
