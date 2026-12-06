@@ -34,7 +34,7 @@ const AnnouncementItem = ({
     onDelete,
 }: {
     announcement: AdminAnnouncement;
-    onTogglePin: () => Promise<void>;
+    onTogglePin?: () => Promise<void>;
     onDelete: () => void;
 }) => {
     const expired = isExpired(announcement);
@@ -42,7 +42,8 @@ const AnnouncementItem = ({
     const [long, setLong] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [pinning, setPinning] = useState(false);
-    const hasMeta = announcement.pinned || expired || !!announcement.ends_at;
+    const pinned = announcement.pinned && !expired;
+    const hasMeta = pinned || !!announcement.ends_at;
 
     useLayoutEffect(() => {
         const el = bodyRef.current;
@@ -54,18 +55,13 @@ const AnnouncementItem = ({
             <div className="min-w-0 flex-1 pt-2 max-sm:pt-3">
                 {hasMeta && (
                     <p className="mb-1 flex flex-wrap gap-x-3 text-sm text-typography-2">
-                        {announcement.pinned && (
+                        {pinned && (
                             <span>
                                 <i
                                     aria-hidden="true"
                                     className="bx bxs-pin mr-1"
                                 />
                                 Pinned
-                            </span>
-                        )}
-                        {expired && (
-                            <span className="rounded-sm bg-layer-3 px-1.5 text-typography-1">
-                                Expired
                             </span>
                         )}
                         {announcement.ends_at && (
@@ -98,24 +94,26 @@ const AnnouncementItem = ({
                     </button>
                 )}
             </div>
-            <button
-                type="button"
-                aria-label={announcement.pinned ? "Unpin" : "Pin to top"}
-                title={announcement.pinned ? "Unpin" : "Pin to top"}
-                aria-pressed={announcement.pinned}
-                disabled={pinning}
-                className={ICON_BUTTON}
-                onClick={async () => {
-                    setPinning(true);
-                    await onTogglePin();
-                    setPinning(false);
-                }}
-            >
-                <i
-                    aria-hidden="true"
-                    className={`bx ${announcement.pinned ? "bxs-pin text-typography-1" : "bx-pin"} text-lg`}
-                />
-            </button>
+            {onTogglePin && (
+                <button
+                    type="button"
+                    aria-label={announcement.pinned ? "Unpin" : "Pin to top"}
+                    title={announcement.pinned ? "Unpin" : "Pin to top"}
+                    aria-pressed={announcement.pinned}
+                    disabled={pinning}
+                    className={ICON_BUTTON}
+                    onClick={async () => {
+                        setPinning(true);
+                        await onTogglePin();
+                        setPinning(false);
+                    }}
+                >
+                    <i
+                        aria-hidden="true"
+                        className={`bx ${announcement.pinned ? "bxs-pin text-typography-1" : "bx-pin"} text-lg`}
+                    />
+                </button>
+            )}
             <button
                 type="button"
                 aria-label="Delete"
@@ -129,13 +127,78 @@ const AnnouncementItem = ({
     );
 };
 
+const AnnouncementList = ({
+    id,
+    title,
+    empty,
+    announcements,
+    onTogglePin,
+    onDelete,
+    defaultOpen = true,
+}: {
+    id: string;
+    title: string;
+    empty: string;
+    announcements: AdminAnnouncement[];
+    onTogglePin?: (a: AdminAnnouncement) => Promise<void>;
+    onDelete: (a: AdminAnnouncement) => void;
+    defaultOpen?: boolean;
+}) => {
+    const [visible, setVisible] = useState(3);
+    const [open, setOpen] = useState(defaultOpen);
+    return (
+        <section aria-labelledby={id} className="flex flex-col gap-2">
+            <h2 id={id} className="as-h3 mb-1">
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={`${id}-list`}
+                    onClick={() => setOpen((v) => !v)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1"
+                >
+                    <span>{title}</span>
+                    <i
+                        aria-hidden="true"
+                        className={`bx bx-chevron-down text-2xl text-typography-2 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+                    />
+                </button>
+            </h2>
+            <div
+                id={`${id}-list`}
+                hidden={!open}
+                className="flex flex-col gap-2"
+            >
+                {announcements.length === 0 && (
+                    <p className="text-typography-2">{empty}</p>
+                )}
+                {announcements.slice(0, visible).map((announcement) => (
+                    <AnnouncementItem
+                        key={announcement.id}
+                        announcement={announcement}
+                        onTogglePin={
+                            onTogglePin && (() => onTogglePin(announcement))
+                        }
+                        onDelete={() => onDelete(announcement)}
+                    />
+                ))}
+                {visible < announcements.length && (
+                    <div className="mt-1 flex justify-center">
+                        <AsyncButton onClick={() => setVisible((v) => v + 3)}>
+                            Show More
+                        </AsyncButton>
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+};
+
 const Announcements = () => {
     const [content, setContent] = useState("");
     const [editorKey, setEditorKey] = useState(0);
     const [endsOn, setEndsOn] = useState<Dayjs | null>(null);
     const { enqueueSnackbar } = useSnackbar();
     const [announcements, setAnnouncements] = useState<AdminAnnouncement[]>([]);
-    const [visibleAnnouncements, setVisibleAnnouncements] = useState(3);
     const [deleting, setDeleting] = useState<AdminAnnouncement | null>(null);
 
     useEffect(() => {
@@ -254,6 +317,12 @@ const Announcements = () => {
         enqueueSnackbar("Announcement deleted.", { variant: "success" });
     };
 
+    const current = announcements.filter((a) => !isExpired(a));
+    // most recently ended first
+    const past = announcements
+        .filter(isExpired)
+        .sort((a, b) => (b.ends_at ?? "").localeCompare(a.ends_at ?? ""));
+
     return (
         <div className={"w-full p-4 sm:p-12"}>
             <h1>StuyActivities Announcements</h1>
@@ -288,42 +357,24 @@ const Announcements = () => {
                         Post Announcement
                     </AsyncButton>
                 </div>
-                <section
-                    aria-labelledby="current-announcements"
-                    className={
-                        "flex w-full flex-col gap-2 lg:w-80 lg:shrink-0 xl:w-96"
-                    }
-                >
-                    <h2 id="current-announcements" className="as-h3 mb-1">
-                        Current Announcements
-                    </h2>
-                    {announcements.length === 0 && (
-                        <p className="text-typography-2">
-                            No announcements yet.
-                        </p>
-                    )}
-                    {announcements
-                        .slice(0, visibleAnnouncements)
-                        .map((announcement) => (
-                            <AnnouncementItem
-                                key={announcement.id}
-                                announcement={announcement}
-                                onTogglePin={() => togglePin(announcement)}
-                                onDelete={() => setDeleting(announcement)}
-                            />
-                        ))}
-                    {visibleAnnouncements < announcements.length && (
-                        <div className="mt-1 flex justify-center">
-                            <AsyncButton
-                                onClick={() =>
-                                    setVisibleAnnouncements((prev) => prev + 3)
-                                }
-                            >
-                                Show More
-                            </AsyncButton>
-                        </div>
-                    )}
-                </section>
+                <div className="flex w-full flex-col gap-8 lg:w-80 lg:shrink-0 xl:w-96">
+                    <AnnouncementList
+                        id="current-announcements"
+                        title="Current Announcements"
+                        empty="No current announcements."
+                        announcements={current}
+                        onTogglePin={togglePin}
+                        onDelete={setDeleting}
+                    />
+                    <AnnouncementList
+                        id="past-announcements"
+                        title="Past Announcements"
+                        empty="No past announcements."
+                        announcements={past}
+                        onDelete={setDeleting}
+                        defaultOpen={false}
+                    />
+                </div>
             </div>
             <UserDialog
                 title="Delete Announcement?"
