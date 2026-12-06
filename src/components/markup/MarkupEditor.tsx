@@ -8,7 +8,7 @@ export type MarkupEditorProps = {
     // visible label above the editor
     label?: string;
     ariaLabel?: string;
-    // fewer toolbar buttons, for short messages
+    // a shorter box that scrolls, for chat messages
     compact?: boolean;
     tall?: boolean;
     // called on Ctrl/Cmd+Enter
