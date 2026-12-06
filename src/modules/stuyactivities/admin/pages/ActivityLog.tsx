@@ -4,6 +4,7 @@ import useCachedQuery from "../../../../lib/useCachedQuery";
 import AsyncButton from "../../../../components/ui/buttons/AsyncButton";
 import SelectField from "../../../../components/ui/input/SelectField";
 import ContentUnavailable from "../../../../components/ui/content/ContentUnavailable";
+import MarkupDisplayer from "../../../../components/markup/MarkupDisplayer";
 import { SUPPORT_EMAIL } from "../../../../config/constants";
 import { toNewYork } from "../../../../utils/NewYorkTime";
 import {
@@ -29,70 +30,123 @@ const dayLabel = (iso: string) => {
     );
 };
 
-const Entry = ({ row }: { row: AdminActionRow }) => {
+const Details = ({ row }: { row: AdminActionRow }) => {
+    const { quote } = summarize(row);
+    const isAnnouncement = categoryOf(row.action).key === "announcements";
+    const edited = row.old_content !== null;
+    return (
+        <div className="flex flex-col gap-4 text-sm">
+            <p className="text-typography-2">
+                {toNewYork(row.created_at).format(
+                    "dddd, MMM D, YYYY [at] h:mm A",
+                )}
+            </p>
+            {edited && (
+                <div>
+                    <h3 className="mb-1 text-typography-2">Before</h3>
+                    <MarkupDisplayer text={row.old_content!} />
+                </div>
+            )}
+            {quote && (
+                <div>
+                    {edited && (
+                        <h3 className="mb-1 text-typography-2">After</h3>
+                    )}
+                    {isAnnouncement ? (
+                        <MarkupDisplayer text={quote} />
+                    ) : (
+                        <p className="wrap-break-word">{quote}</p>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
+const Entry = ({
+    row,
+    selected,
+    onSelect,
+}: {
+    row: AdminActionRow;
+    selected: boolean;
+    onSelect: () => void;
+}) => {
     const category = categoryOf(row.action);
     const { pieces, quote, tags } = summarize(row);
     const time = toNewYork(row.created_at).format("h:mm A");
     return (
-        <li className="flex gap-3 px-4 py-3.5 sm:gap-4">
-            <span
-                aria-hidden="true"
-                className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-layer-2"
+        <li className={selected ? "bg-layer-2" : ""}>
+            <button
+                type="button"
+                onClick={onSelect}
+                aria-expanded={selected}
+                className="flex w-full cursor-pointer gap-3 px-4 py-3.5 text-left sm:gap-4 sm:hover:bg-layer-2"
             >
-                <i
-                    className={`bx ${category.icon} text-xl ${category.color}`}
-                />
-            </span>
-            <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-3">
-                    <p className="min-w-0 wrap-break-word">
-                        <span className="text-typography-1 [font-variation-settings:'wght'_600]">
-                            {actorName(row)}
-                        </span>{" "}
-                        {pieces.map((p, i) =>
-                            p.strong ? (
-                                <span
-                                    key={i}
-                                    className="text-typography-1 [font-variation-settings:'wght'_600]"
-                                >
-                                    {p.text}
-                                </span>
-                            ) : (
-                                <span key={i}>{p.text}</span>
-                            ),
-                        )}
-                    </p>
+                <span
+                    aria-hidden="true"
+                    className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-layer-2"
+                >
+                    <i
+                        className={`bx ${category.icon} text-xl ${category.color}`}
+                    />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                        <p className="min-w-0 wrap-break-word">
+                            <span className="text-typography-1 [font-variation-settings:'wght'_600]">
+                                {actorName(row)}
+                            </span>{" "}
+                            {pieces.map((p, i) =>
+                                p.strong ? (
+                                    <span
+                                        key={i}
+                                        className="text-typography-1 [font-variation-settings:'wght'_600]"
+                                    >
+                                        {p.text}
+                                    </span>
+                                ) : (
+                                    <span key={i}>{p.text}</span>
+                                ),
+                            )}
+                        </p>
+                        <time
+                            dateTime={row.created_at}
+                            className="shrink-0 text-sm tabular-nums text-typography-2 max-sm:hidden"
+                        >
+                            {time}
+                        </time>
+                    </div>
                     <time
                         dateTime={row.created_at}
-                        className="shrink-0 text-sm tabular-nums text-typography-2 max-sm:hidden"
+                        className="text-xs tabular-nums text-typography-2 sm:hidden"
                     >
                         {time}
                     </time>
+                    {quote && (
+                        <p className="mt-1.5 line-clamp-2 border-l-2 border-divider pl-3 text-sm wrap-break-word text-typography-2">
+                            {quote}
+                        </p>
+                    )}
+                    {tags.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                            {tags.map((tag) => (
+                                <span
+                                    key={tag}
+                                    className="rounded-md bg-layer-2 px-2 py-0.5 text-xs text-typography-2"
+                                >
+                                    {tag}
+                                </span>
+                            ))}
+                        </div>
+                    )}
                 </div>
-                <time
-                    dateTime={row.created_at}
-                    className="text-xs tabular-nums text-typography-2 sm:hidden"
-                >
-                    {time}
-                </time>
-                {quote && (
-                    <p className="mt-1.5 border-l-2 border-divider pl-3 text-sm wrap-break-word text-typography-2">
-                        {quote}
-                    </p>
-                )}
-                {tags.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                        {tags.map((tag) => (
-                            <span
-                                key={tag}
-                                className="rounded-md bg-layer-2 px-2 py-0.5 text-xs text-typography-2"
-                            >
-                                {tag}
-                            </span>
-                        ))}
-                    </div>
-                )}
-            </div>
+            </button>
+            {selected && (
+                <div className="px-4 pb-4 lg:hidden">
+                    <Details row={row} />
+                </div>
+            )}
         </li>
     );
 };
@@ -101,6 +155,7 @@ const ActivityLog = () => {
     const [category, setCategory] = useState(ALL);
     const [actor, setActor] = useState(ALL);
     const [page, setPage] = useState(0);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
 
     const filters = useCachedQuery<Filters>(
         ["admin", "activity-log", "filters"],
@@ -120,7 +175,7 @@ const ActivityLog = () => {
             let query = supabase
                 .from("admin_actions")
                 .select(
-                    "id, action, target_type, target_id, details, created_at, users (first_name, last_name)",
+                    "id, action, target_type, target_id, details, old_content, created_at, users (first_name, last_name)",
                     { count: "exact" },
                 )
                 .order("created_at", { ascending: false })
@@ -143,6 +198,8 @@ const ActivityLog = () => {
         setPage(0);
     };
 
+    const selected = data?.rows.find((r) => r.id === selectedId);
+
     const days: { label: string; rows: AdminActionRow[] }[] = [];
     for (const row of data?.rows ?? []) {
         const label = dayLabel(row.created_at);
@@ -151,7 +208,7 @@ const ActivityLog = () => {
     }
 
     return (
-        <div className="w-full max-w-4xl p-4 sm:p-12">
+        <div className="w-full max-w-6xl p-4 sm:p-12">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <h1 className="m-0">Activity Log</h1>
                 <div className="grid w-full grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:w-96">
@@ -220,44 +277,62 @@ const ActivityLog = () => {
                     }
                 />
             ) : (
-                <>
-                    <div className="flex flex-col gap-6">
-                        {days.map((day) => (
-                            <section key={day.label}>
-                                <h2 className="mb-2 text-sm text-typography-2 [font-variation-settings:'wght'_600]">
-                                    {day.label}
-                                </h2>
-                                <ul className="flex flex-col divide-y divide-divider overflow-hidden rounded-xl bg-layer-1 shadow-control">
-                                    {day.rows.map((row) => (
-                                        <Entry key={row.id} row={row} />
-                                    ))}
-                                </ul>
-                            </section>
-                        ))}
+                <div className="flex items-start gap-6">
+                    <div className="min-w-0 flex-1">
+                        <div className="flex flex-col gap-6">
+                            {days.map((day) => (
+                                <section key={day.label}>
+                                    <h2 className="mb-2 text-sm text-typography-2 [font-variation-settings:'wght'_600]">
+                                        {day.label}
+                                    </h2>
+                                    <ul className="flex flex-col divide-y divide-divider overflow-hidden rounded-xl bg-layer-1 shadow-control">
+                                        {day.rows.map((row) => (
+                                            <Entry
+                                                key={row.id}
+                                                row={row}
+                                                selected={row.id === selectedId}
+                                                onSelect={() =>
+                                                    setSelectedId(
+                                                        row.id === selectedId
+                                                            ? null
+                                                            : row.id,
+                                                    )
+                                                }
+                                            />
+                                        ))}
+                                    </ul>
+                                </section>
+                            ))}
+                        </div>
+                        {pages > 1 && (
+                            <nav
+                                aria-label="Log pages"
+                                className="mt-6 flex items-center justify-between gap-4"
+                            >
+                                <AsyncButton
+                                    onClick={() => setPage((p) => p - 1)}
+                                    disabled={page === 0}
+                                >
+                                    Newer
+                                </AsyncButton>
+                                <span className="text-sm text-typography-2">
+                                    Page {page + 1} of {pages}
+                                </span>
+                                <AsyncButton
+                                    onClick={() => setPage((p) => p + 1)}
+                                    disabled={page + 1 >= pages}
+                                >
+                                    Older
+                                </AsyncButton>
+                            </nav>
+                        )}
                     </div>
-                    {pages > 1 && (
-                        <nav
-                            aria-label="Log pages"
-                            className="mt-6 flex items-center justify-between gap-4"
-                        >
-                            <AsyncButton
-                                onClick={() => setPage((p) => p - 1)}
-                                disabled={page === 0}
-                            >
-                                Newer
-                            </AsyncButton>
-                            <span className="text-sm text-typography-2">
-                                Page {page + 1} of {pages}
-                            </span>
-                            <AsyncButton
-                                onClick={() => setPage((p) => p + 1)}
-                                disabled={page + 1 >= pages}
-                            >
-                                Older
-                            </AsyncButton>
-                        </nav>
+                    {selected && (
+                        <aside className="sticky top-4 w-80 shrink-0 rounded-xl bg-layer-1 p-4 shadow-control max-lg:hidden">
+                            <Details row={selected} />
+                        </aside>
                     )}
-                </>
+                </div>
             )}
         </div>
     );

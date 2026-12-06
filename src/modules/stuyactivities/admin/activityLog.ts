@@ -4,6 +4,7 @@ export type AdminActionRow = {
     target_type: string | null;
     target_id: number | null;
     details: Record<string, unknown> | null;
+    old_content: string | null;
     created_at: string;
     users: { first_name: string | null; last_name: string | null } | null;
 };

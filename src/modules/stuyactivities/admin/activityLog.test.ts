@@ -16,6 +16,7 @@ const row = (
     target_type: null,
     target_id: null,
     details,
+    old_content: null,
     created_at: "2026-11-20T12:00:00Z",
     users: { first_name: "Sam", last_name: "Admin" },
 });
