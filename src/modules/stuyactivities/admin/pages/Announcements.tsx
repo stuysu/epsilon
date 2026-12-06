@@ -1,5 +1,5 @@
 import { useSnackbar } from "notistack";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Dayjs } from "dayjs";
 import { supabase } from "../../../../lib/supabaseClient";
 import { invalidate } from "../../../../lib/useCachedQuery";
@@ -8,7 +8,6 @@ import MarkupDisplayer from "../../../../components/markup/MarkupDisplayer";
 import MarkupEditor from "../../../../components/markup/MarkupEditor";
 import isBlankMarkdown from "../../../../components/markup/isBlankMarkdown";
 import { DateField } from "../../../../components/ui/input/DateTimeField";
-import SwitchField from "../../../../components/ui/input/SwitchField";
 import UserDialog from "../../../../components/ui/overlays/UserDialog";
 import { toNewYork, wallClockToISO } from "../../../../utils/NewYorkTime";
 import { PUBLIC_URL, SUPPORT_EMAIL } from "../../../../config/constants";
@@ -25,14 +24,181 @@ const byPinnedThenNewest = (a: AdminAnnouncement, b: AdminAnnouncement) =>
 const isExpired = (a: AdminAnnouncement) =>
     !!a.ends_at && new Date(a.ends_at) <= new Date();
 
+const ICON_BUTTON =
+    "flex size-9 max-sm:size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-typography-2 transition-colors sm:hover:bg-layer-3 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-typography-1";
+
+// long announcements are cut to a few lines until opened
+const AnnouncementItem = ({
+    announcement,
+    onTogglePin,
+    onDelete,
+}: {
+    announcement: AdminAnnouncement;
+    onTogglePin?: () => Promise<void>;
+    onDelete: () => void;
+}) => {
+    const expired = isExpired(announcement);
+    const bodyRef = useRef<HTMLDivElement>(null);
+    const [long, setLong] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const [pinning, setPinning] = useState(false);
+    const pinned = announcement.pinned && !expired;
+    const hasMeta = pinned || !!announcement.ends_at;
+
+    useLayoutEffect(() => {
+        const el = bodyRef.current;
+        if (el && !expanded) setLong(el.scrollHeight > el.clientHeight + 1);
+    }, [announcement.content, expanded]);
+
+    return (
+        <article className="flex items-start gap-2 rounded-lg bg-layer-2 p-3 shadow-control">
+            <div className="min-w-0 flex-1 pt-2 max-sm:pt-3">
+                {hasMeta && (
+                    <p className="mb-1 flex flex-wrap gap-x-3 text-sm text-typography-2">
+                        {pinned && (
+                            <span>
+                                <i
+                                    aria-hidden="true"
+                                    className="bx bxs-pin mr-1"
+                                />
+                                Pinned
+                            </span>
+                        )}
+                        {announcement.ends_at && (
+                            <span>
+                                {expired ? "Ended" : "Shows until"}{" "}
+                                {toNewYork(announcement.ends_at).format(
+                                    "MMM D, YYYY",
+                                )}
+                            </span>
+                        )}
+                    </p>
+                )}
+                <div
+                    ref={bodyRef}
+                    className={`text-sm ${expanded ? "" : "max-h-24 overflow-hidden"} ${long && !expanded ? "[mask-image:linear-gradient(to_bottom,#000_60%,transparent)]" : ""}`}
+                >
+                    <MarkupDisplayer
+                        className="wrap-break-word"
+                        text={announcement.content}
+                    />
+                </div>
+                {long && (
+                    <button
+                        type="button"
+                        aria-expanded={expanded}
+                        className="mt-1 cursor-pointer rounded-sm text-sm text-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-typography-1"
+                        onClick={() => setExpanded((v) => !v)}
+                    >
+                        {expanded ? "Show less" : "Show all"}
+                    </button>
+                )}
+            </div>
+            {onTogglePin && (
+                <button
+                    type="button"
+                    aria-label={announcement.pinned ? "Unpin" : "Pin to top"}
+                    title={announcement.pinned ? "Unpin" : "Pin to top"}
+                    aria-pressed={announcement.pinned}
+                    disabled={pinning}
+                    className={ICON_BUTTON}
+                    onClick={async () => {
+                        setPinning(true);
+                        await onTogglePin();
+                        setPinning(false);
+                    }}
+                >
+                    <i
+                        aria-hidden="true"
+                        className={`bx ${announcement.pinned ? "bxs-pin text-typography-1" : "bx-pin"} text-lg`}
+                    />
+                </button>
+            )}
+            <button
+                type="button"
+                aria-label="Delete"
+                title="Delete"
+                className={`${ICON_BUTTON} text-red`}
+                onClick={onDelete}
+            >
+                <i aria-hidden="true" className="bx bx-trash text-lg" />
+            </button>
+        </article>
+    );
+};
+
+const AnnouncementList = ({
+    id,
+    title,
+    empty,
+    announcements,
+    onTogglePin,
+    onDelete,
+    defaultOpen = true,
+}: {
+    id: string;
+    title: string;
+    empty: string;
+    announcements: AdminAnnouncement[];
+    onTogglePin?: (a: AdminAnnouncement) => Promise<void>;
+    onDelete: (a: AdminAnnouncement) => void;
+    defaultOpen?: boolean;
+}) => {
+    const [visible, setVisible] = useState(3);
+    const [open, setOpen] = useState(defaultOpen);
+    return (
+        <section aria-labelledby={id} className="flex flex-col gap-2">
+            <h2 id={id} className="as-h3 mb-1">
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={`${id}-list`}
+                    onClick={() => setOpen((v) => !v)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1"
+                >
+                    <span>{title}</span>
+                    <i
+                        aria-hidden="true"
+                        className={`bx bx-chevron-down text-2xl text-typography-2 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+                    />
+                </button>
+            </h2>
+            <div
+                id={`${id}-list`}
+                hidden={!open}
+                className="flex flex-col gap-2"
+            >
+                {announcements.length === 0 && (
+                    <p className="text-typography-2">{empty}</p>
+                )}
+                {announcements.slice(0, visible).map((announcement) => (
+                    <AnnouncementItem
+                        key={announcement.id}
+                        announcement={announcement}
+                        onTogglePin={
+                            onTogglePin && (() => onTogglePin(announcement))
+                        }
+                        onDelete={() => onDelete(announcement)}
+                    />
+                ))}
+                {visible < announcements.length && (
+                    <div className="mt-1 flex justify-center">
+                        <AsyncButton onClick={() => setVisible((v) => v + 3)}>
+                            Show More
+                        </AsyncButton>
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+};
+
 const Announcements = () => {
     const [content, setContent] = useState("");
     const [editorKey, setEditorKey] = useState(0);
     const [endsOn, setEndsOn] = useState<Dayjs | null>(null);
-    const [pinned, setPinned] = useState(false);
     const { enqueueSnackbar } = useSnackbar();
     const [announcements, setAnnouncements] = useState<AdminAnnouncement[]>([]);
-    const [visibleAnnouncements, setVisibleAnnouncements] = useState(3);
     const [deleting, setDeleting] = useState<AdminAnnouncement | null>(null);
 
     useEffect(() => {
@@ -57,7 +223,6 @@ const Announcements = () => {
         fetchAnnouncements();
     }, [enqueueSnackbar]);
 
-    // from the latest list; rows keep their place on pin/unpin until the next load
     const changed = (
         update: (current: AdminAnnouncement[]) => AdminAnnouncement[],
         resort = false,
@@ -89,7 +254,7 @@ const Announcements = () => {
 
         const { data, error } = await supabase
             .from("announcements")
-            .insert({ content, ends_at, pinned })
+            .insert({ content, ends_at })
             .select("*")
             .limit(1)
             .single();
@@ -105,7 +270,6 @@ const Announcements = () => {
         setContent("");
         setEditorKey((k) => k + 1);
         setEndsOn(null);
-        setPinned(false);
         changed((current) => [data as AdminAnnouncement, ...current], true);
         enqueueSnackbar("Announcement posted.", { variant: "success" });
     };
@@ -124,12 +288,14 @@ const Announcements = () => {
             return;
         }
 
-        changed((current) =>
-            current.map((a) =>
-                a.id === announcement.id
-                    ? { ...a, pinned: !announcement.pinned }
-                    : a,
-            ),
+        changed(
+            (current) =>
+                current.map((a) =>
+                    a.id === announcement.id
+                        ? { ...a, pinned: !announcement.pinned }
+                        : a,
+                ),
+            true,
         );
     };
 
@@ -151,14 +317,20 @@ const Announcements = () => {
         enqueueSnackbar("Announcement deleted.", { variant: "success" });
     };
 
+    const current = announcements.filter((a) => !isExpired(a));
+    // most recently ended first
+    const past = announcements
+        .filter(isExpired)
+        .sort((a, b) => (b.ends_at ?? "").localeCompare(a.ends_at ?? ""));
+
     return (
         <div className={"w-full p-4 sm:p-12"}>
             <h1>StuyActivities Announcements</h1>
             <p className={"mb-10"}>
                 Create an announcement to be broadcasted to everyone.
             </p>
-            <div className={"w-full flex sm:flex-row flex-col gap-5"}>
-                <div className={"w-full sm:w-2/3"}>
+            <div className={"flex w-full flex-col gap-8 lg:flex-row"}>
+                <div className={"min-w-0 flex-1"}>
                     <MarkupEditor
                         key={editorKey}
                         onChange={setContent}
@@ -166,20 +338,18 @@ const Announcements = () => {
                         label="Content"
                         placeholder="Write an announcement"
                         submitVerb="post"
+                        tall
                     />
-                    <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-                        <DateField
-                            label="End date (optional)"
-                            value={endsOn}
-                            onChange={setEndsOn}
-                            sx={{ width: "100%", maxWidth: "240px" }}
-                        />
-                        <SwitchField
-                            label="Pin to top"
-                            checked={pinned}
-                            onChange={setPinned}
-                        />
-                    </div>
+                    <DateField
+                        label="End date (optional)"
+                        value={endsOn}
+                        onChange={setEndsOn}
+                        sx={{
+                            width: "100%",
+                            maxWidth: "240px",
+                            marginTop: "16px",
+                        }}
+                    />
                     <AsyncButton
                         sx={{ width: "100%", marginTop: "16px" }}
                         onClick={createAnnouncement}
@@ -187,88 +357,23 @@ const Announcements = () => {
                         Post Announcement
                     </AsyncButton>
                 </div>
-                <div className={"w-full flex flex-col gap-2"}>
-                    {announcements.length === 0 && (
-                        <p className="p-4 text-center">No announcements yet.</p>
-                    )}
-                    {announcements
-                        .slice(0, visibleAnnouncements)
-                        .map((announcement) => {
-                            const expired = isExpired(announcement);
-                            return (
-                                <div
-                                    key={announcement.id}
-                                    className="w-full flex flex-wrap justify-center"
-                                >
-                                    <article className="w-full max-w-[600px] rounded-sm bg-layer-2 p-2.5 shadow-control">
-                                        {/* always there, so pinning doesn't change the row's height */}
-                                        <p className="mb-1 flex min-h-[1lh] flex-wrap gap-x-4 text-sm text-typography-2">
-                                            {announcement.pinned && (
-                                                <span>
-                                                    <i
-                                                        aria-hidden="true"
-                                                        className="bx bxs-pin mr-1"
-                                                    />
-                                                    Pinned
-                                                </span>
-                                            )}
-                                            {expired && (
-                                                <span className="rounded-sm bg-layer-3 px-1.5 text-typography-1">
-                                                    Expired
-                                                </span>
-                                            )}
-                                            {announcement.ends_at && (
-                                                <span>
-                                                    {expired
-                                                        ? "Ended"
-                                                        : "Shows until"}{" "}
-                                                    {toNewYork(
-                                                        announcement.ends_at,
-                                                    ).format("MMM D, YYYY")}
-                                                </span>
-                                            )}
-                                        </p>
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            <MarkupDisplayer
-                                                className="min-w-0 flex-1 basis-60"
-                                                text={announcement.content}
-                                            />
-                                            <div className="flex gap-2">
-                                                <AsyncButton
-                                                    onClick={() =>
-                                                        togglePin(announcement)
-                                                    }
-                                                >
-                                                    {announcement.pinned
-                                                        ? "Unpin"
-                                                        : "Pin"}
-                                                </AsyncButton>
-                                                <AsyncButton
-                                                    onClick={() =>
-                                                        setDeleting(
-                                                            announcement,
-                                                        )
-                                                    }
-                                                >
-                                                    Delete
-                                                </AsyncButton>
-                                            </div>
-                                        </div>
-                                    </article>
-                                </div>
-                            );
-                        })}
-                    {visibleAnnouncements < announcements.length && (
-                        <div className="w-full flex justify-center mt-2.5">
-                            <AsyncButton
-                                onClick={() =>
-                                    setVisibleAnnouncements((prev) => prev + 3)
-                                }
-                            >
-                                Show More
-                            </AsyncButton>
-                        </div>
-                    )}
+                <div className="flex w-full flex-col gap-8 lg:w-80 lg:shrink-0 xl:w-96">
+                    <AnnouncementList
+                        id="current-announcements"
+                        title="Current Announcements"
+                        empty="No current announcements."
+                        announcements={current}
+                        onTogglePin={togglePin}
+                        onDelete={setDeleting}
+                    />
+                    <AnnouncementList
+                        id="past-announcements"
+                        title="Past Announcements"
+                        empty="No past announcements."
+                        announcements={past}
+                        onDelete={setDeleting}
+                        defaultOpen={false}
+                    />
                 </div>
             </div>
             <UserDialog

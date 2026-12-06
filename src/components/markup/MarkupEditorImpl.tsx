@@ -55,7 +55,6 @@ const MarkupEditorImpl = ({
     onChange,
     placeholder,
     ariaLabel,
-    compact = false,
     tall = false,
 }: MarkupEditorProps) => {
     const { effectiveMode } = useContext(ThemeContext);
@@ -75,33 +74,26 @@ const MarkupEditorImpl = ({
             thematicBreakPlugin(),
             markdownShortcutPlugin(),
             toolbarPlugin({
-                toolbarContents: () =>
-                    compact ? (
-                        <>
-                            <BoldItalicUnderlineToggles />
-                            <CreateLink />
-                            <ListsToggle options={["bullet", "number"]} />
-                        </>
-                    ) : (
-                        <>
-                            <UndoRedo />
-                            <Separator />
-                            <BlockTypeSelect />
-                            <BoldItalicUnderlineToggles />
-                            <StrikeThroughSupSubToggles
-                                options={["Strikethrough"]}
-                            />
-                            <HighlightToggle />
-                            <Separator />
-                            <ListsToggle />
-                            <CreateLink />
-                            <InsertTable />
-                            <InsertThematicBreak />
-                        </>
-                    ),
+                toolbarContents: () => (
+                    <>
+                        <UndoRedo />
+                        <Separator />
+                        <BlockTypeSelect />
+                        <BoldItalicUnderlineToggles />
+                        <StrikeThroughSupSubToggles
+                            options={["Strikethrough"]}
+                        />
+                        <HighlightToggle />
+                        <Separator />
+                        <ListsToggle />
+                        <CreateLink />
+                        <InsertTable />
+                        <InsertThematicBreak />
+                    </>
+                ),
             }),
         ],
-        [compact],
+        [],
     );
 
     // If the text still can't be parsed, edit it as plain text rather than
@@ -139,12 +131,12 @@ const MarkupEditorImpl = ({
             translation={(key, defaultValue, interpolations = {}) =>
                 key === "contentArea.editableMarkdown"
                     ? name
-                    : LABELS[key] ??
+                    : (LABELS[key] ??
                       Object.entries(interpolations).reduce(
                           (text, [k, v]) =>
                               text.replaceAll(`{{${k}}}`, String(v)),
                           defaultValue,
-                      )
+                      ))
             }
         />
     );
