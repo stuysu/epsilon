@@ -30,32 +30,9 @@ const dayLabel = (iso: string) => {
     );
 };
 
-// only edits that changed the text have something to compare
+// only edits that changed the text have an old version to show
 const hasChanges = (row: AdminActionRow) =>
     row.action === "edit_announcement" && row.old_content !== null;
-
-const Changes = ({ row }: { row: AdminActionRow }) => (
-    <div className="flex flex-col gap-4 text-sm">
-        <p className="text-typography-2">
-            Edited{" "}
-            {toNewYork(row.created_at).format("dddd, MMM D, YYYY [at] h:mm A")}
-        </p>
-        <div>
-            <h3 className="mb-1 flex items-center gap-1.5 text-typography-1 [font-variation-settings:'wght'_600]">
-                <span
-                    aria-hidden="true"
-                    className="size-2 rounded-full bg-green"
-                />
-                New version
-            </h3>
-            <MarkupDisplayer text={summarize(row).quote ?? ""} />
-        </div>
-        <div className="border-l-2 border-divider pl-3 text-typography-2">
-            <h3 className="mb-1">Old version</h3>
-            <MarkupDisplayer text={row.old_content ?? ""} />
-        </div>
-    </div>
-);
 
 const Entry = ({
     row,
@@ -69,7 +46,6 @@ const Entry = ({
     const category = categoryOf(row.action);
     const { pieces, quote, tags } = summarize(row);
     const compare = hasChanges(row);
-    const expanded = selected && !compare;
     const quoteRef = useRef<HTMLDivElement>(null);
     const [quoteHeight, setQuoteHeight] = useState<number>();
     const [long, setLong] = useState(false);
@@ -77,15 +53,15 @@ const Entry = ({
         const el = quoteRef.current;
         if (!el) return;
         setQuoteHeight(el.scrollHeight);
-        if (!expanded) setLong(el.scrollHeight > el.clientHeight + 1);
-    }, [quote, expanded]);
+        if (!selected) setLong(el.scrollHeight > el.clientHeight + 1);
+    }, [quote, selected]);
     const time = toNewYork(row.created_at).format("h:mm A");
     return (
         <li className={selected ? "bg-layer-2" : ""}>
             <button
                 type="button"
                 onClick={onSelect}
-                disabled={!compare && !long}
+                disabled={!long}
                 aria-expanded={selected}
                 className="flex w-full gap-3 px-4 py-3.5 text-left enabled:cursor-pointer sm:gap-4 sm:enabled:hover:bg-layer-2"
             >
@@ -133,29 +109,31 @@ const Entry = ({
                         <div
                             ref={quoteRef}
                             style={
-                                expanded
+                                selected
                                     ? { maxHeight: quoteHeight }
                                     : undefined
                             }
-                            className={`mt-1.5 max-h-10 overflow-hidden transition-[max-height] duration-300 ease-in-out ${long && !expanded ? "[mask-image:linear-gradient(to_bottom,#000_50%,transparent)]" : ""} border-l-2 border-divider pl-3 text-sm wrap-break-word whitespace-pre-wrap text-typography-2`}
+                            className={`mt-1.5 max-h-10 overflow-hidden transition-[max-height] duration-300 ease-in-out ${long && !selected ? "[mask-image:linear-gradient(to_bottom,#000_50%,transparent)]" : ""} text-sm wrap-break-word whitespace-pre-wrap text-typography-2`}
                         >
-                            {category.key === "announcements" ? (
-                                <MarkupDisplayer text={quote} />
-                            ) : (
-                                quote
+                            <div className="border-l-2 border-divider pl-3">
+                                {category.key === "announcements" ? (
+                                    <MarkupDisplayer text={quote} />
+                                ) : (
+                                    quote
+                                )}
+                            </div>
+                            {compare && (
+                                <div className="mt-3 border-l-2 border-divider pl-3 opacity-70">
+                                    <p className="text-xs">Before this edit</p>
+                                    <MarkupDisplayer text={row.old_content!} />
+                                </div>
                             )}
                         </div>
                     )}
-                    {compare ? (
+                    {long && (
                         <span className="mt-1 block text-sm text-accent">
-                            {selected ? "Hide changes" : "View changes"}
+                            {selected ? "Show less" : "Show more…"}
                         </span>
-                    ) : (
-                        long && (
-                            <span className="mt-1 block text-sm text-accent">
-                                {expanded ? "Show less" : "Show more…"}
-                            </span>
-                        )
                     )}
                     {tags.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -171,11 +149,6 @@ const Entry = ({
                     )}
                 </div>
             </button>
-            {selected && compare && (
-                <div className="px-4 pb-4 transition-opacity duration-300 starting:opacity-0 lg:hidden">
-                    <Changes row={row} />
-                </div>
-            )}
         </li>
     );
 };
@@ -185,8 +158,6 @@ const ActivityLog = () => {
     const [actor, setActor] = useState(ALL);
     const [page, setPage] = useState(0);
     const [selectedId, setSelectedId] = useState<number | null>(null);
-    // stays set while the panel closes, so it doesn't empty mid-animation
-    const [panelId, setPanelId] = useState<number | null>(null);
 
     const filters = useCachedQuery<Filters>(
         ["admin", "activity-log", "filters"],
@@ -229,9 +200,6 @@ const ActivityLog = () => {
         setPage(0);
     };
 
-    const selected = data?.rows.find((r) => r.id === selectedId);
-    const panel = data?.rows.find((r) => r.id === panelId);
-
     const days: { label: string; rows: AdminActionRow[] }[] = [];
     for (const row of data?.rows ?? []) {
         const label = dayLabel(row.created_at);
@@ -240,7 +208,7 @@ const ActivityLog = () => {
     }
 
     return (
-        <div className="w-full max-w-6xl p-4 sm:p-12">
+        <div className="w-full max-w-4xl p-4 sm:p-12">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <h1 className="m-0">Activity Log</h1>
                 <div className="grid w-full grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:w-96">
@@ -309,71 +277,55 @@ const ActivityLog = () => {
                     }
                 />
             ) : (
-                <div className="flex items-start">
-                    <div className="min-w-0 flex-1">
-                        <div className="flex flex-col gap-6">
-                            {days.map((day) => (
-                                <section key={day.label}>
-                                    <h2 className="mb-2 text-sm text-typography-2 [font-variation-settings:'wght'_600]">
-                                        {day.label}
-                                    </h2>
-                                    <ul className="flex flex-col divide-y divide-divider overflow-hidden rounded-xl bg-layer-1 shadow-control">
-                                        {day.rows.map((row) => (
-                                            <Entry
-                                                key={row.id}
-                                                row={row}
-                                                selected={row.id === selectedId}
-                                                onSelect={() => {
-                                                    if (hasChanges(row))
-                                                        setPanelId(row.id);
-                                                    setSelectedId(
-                                                        row.id === selectedId
-                                                            ? null
-                                                            : row.id,
-                                                    );
-                                                }}
-                                            />
-                                        ))}
-                                    </ul>
-                                </section>
-                            ))}
-                        </div>
-                        {pages > 1 && (
-                            <nav
-                                aria-label="Log pages"
-                                className="mt-6 flex items-center justify-between gap-4"
-                            >
-                                <AsyncButton
-                                    onClick={() => setPage((p) => p - 1)}
-                                    disabled={page === 0}
-                                >
-                                    Newer
-                                </AsyncButton>
-                                <span className="text-sm text-typography-2">
-                                    Page {page + 1} of {pages}
-                                </span>
-                                <AsyncButton
-                                    onClick={() => setPage((p) => p + 1)}
-                                    disabled={page + 1 >= pages}
-                                >
-                                    Older
-                                </AsyncButton>
-                            </nav>
-                        )}
+                <>
+                    <div className="flex flex-col gap-6">
+                        {days.map((day) => (
+                            <section key={day.label}>
+                                <h2 className="mb-2 text-sm text-typography-2 [font-variation-settings:'wght'_600]">
+                                    {day.label}
+                                </h2>
+                                <ul className="flex flex-col divide-y divide-divider overflow-hidden rounded-xl bg-layer-1 shadow-control">
+                                    {day.rows.map((row) => (
+                                        <Entry
+                                            key={row.id}
+                                            row={row}
+                                            selected={row.id === selectedId}
+                                            onSelect={() =>
+                                                setSelectedId(
+                                                    row.id === selectedId
+                                                        ? null
+                                                        : row.id,
+                                                )
+                                            }
+                                        />
+                                    ))}
+                                </ul>
+                            </section>
+                        ))}
                     </div>
-                    <aside
-                        className={`sticky top-4 mt-7 shrink-0 overflow-hidden pb-2 transition-[width,opacity] duration-300 ease-in-out max-lg:hidden ${selected && selected.id === panelId ? "w-[21.5rem]" : "w-0 opacity-0"}`}
-                    >
-                        {panel && (
-                            <div
-                                key={panel.id}
-                                className="ml-6 w-80 rounded-xl bg-layer-1 p-4 shadow-control transition-opacity duration-300 starting:opacity-0"
+                    {pages > 1 && (
+                        <nav
+                            aria-label="Log pages"
+                            className="mt-6 flex items-center justify-between gap-4"
+                        >
+                            <AsyncButton
+                                onClick={() => setPage((p) => p - 1)}
+                                disabled={page === 0}
                             >
-                                <Changes row={panel} />
-                            </div>
-                        )}
-                    </aside>
-                </div>
+                                Newer
+                            </AsyncButton>
+                            <span className="text-sm text-typography-2">
+                                Page {page + 1} of {pages}
+                            </span>
+                            <AsyncButton
+                                onClick={() => setPage((p) => p + 1)}
+                                disabled={page + 1 >= pages}
+                            >
+                                Older
+                            </AsyncButton>
+                        </nav>
+                    )}
+                </>
             )}
         </div>
     );
