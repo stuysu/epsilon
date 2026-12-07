@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { supabase } from "../../../../lib/supabaseClient";
 import useCachedQuery from "../../../../lib/useCachedQuery";
 import AsyncButton from "../../../../components/ui/buttons/AsyncButton";
@@ -28,6 +28,13 @@ const dayLabel = (iso: string) => {
     return day.format(
         day.year() === today.year() ? "dddd, MMM D" : "dddd, MMM D, YYYY",
     );
+};
+
+const DOT = "size-2 rounded-full";
+const MARKERS: Record<string, ReactNode> = {
+    post_announcement: <i className="bx bx-plus text-base text-green" />,
+    edit_announcement: <span className={`${DOT} bg-green`} />,
+    delete_announcement: <span className={`${DOT} bg-red`} />,
 };
 
 // only edits that changed the text have an old version to show
@@ -115,16 +122,35 @@ const Entry = ({
                             }
                             className={`mt-1.5 max-h-10 overflow-hidden transition-[max-height] duration-300 ease-in-out ${long && !selected ? "[mask-image:linear-gradient(to_bottom,#000_50%,transparent)]" : ""} text-sm wrap-break-word whitespace-pre-wrap text-typography-2`}
                         >
-                            <div className="border-l-2 border-divider pl-3">
-                                {category.key === "announcements" ? (
-                                    <MarkupDisplayer text={quote} />
-                                ) : (
-                                    quote
-                                )}
-                            </div>
+                            {category.key === "announcements" ? (
+                                <div className="flex gap-2">
+                                    <span
+                                        aria-hidden="true"
+                                        className="flex h-5 w-4 shrink-0 items-center justify-center"
+                                    >
+                                        {MARKERS[row.action]}
+                                    </span>
+                                    <div
+                                        className={`min-w-0 flex-1 ${row.action === "delete_announcement" ? "line-through" : ""}`}
+                                    >
+                                        {compare && (
+                                            <p className="text-xs text-typography-1 [font-variation-settings:'wght'_600]">
+                                                New post
+                                            </p>
+                                        )}
+                                        <MarkupDisplayer text={quote} />
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="border-l-2 border-divider pl-3">
+                                    {quote}
+                                </div>
+                            )}
                             {compare && (
-                                <div className="mt-3 border-l-2 border-divider pl-3 opacity-70">
-                                    <p className="text-xs">Before this edit</p>
+                                <div className="mt-3 ml-6 border-l-2 border-divider pl-3 opacity-70">
+                                    <p className="text-xs [font-variation-settings:'wght'_600]">
+                                        Old post
+                                    </p>
                                     <MarkupDisplayer text={row.old_content!} />
                                 </div>
                             )}
