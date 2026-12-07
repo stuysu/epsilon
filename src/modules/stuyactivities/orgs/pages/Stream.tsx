@@ -30,7 +30,9 @@ const Stream = () => {
             />
         );
 
-    if (organization.posts.length === 0) {
+    const posts = organization.posts.filter((p) => !p.archived_at);
+
+    if (posts.length === 0) {
         return (
             <ContentUnavailable
                 icon="bx-message-alt-dots"
@@ -43,27 +45,12 @@ const Stream = () => {
 
     return (
         <section className="flex flex-col mt-2 gap-8">
-            {organization.posts
+            {posts
                 .sort(sortPostByDate)
                 .reverse()
-                .map((post, i) => {
-                    return (
-                        <OrgStreamPost
-                            content={post}
-                            key={i}
-                            onDelete={() => {
-                                if (organization.setOrg) {
-                                    organization.setOrg({
-                                        ...organization,
-                                        posts: organization.posts.filter(
-                                            (p) => p.id !== post.id,
-                                        ),
-                                    });
-                                }
-                            }}
-                        />
-                    );
-                })}
+                .map((post) => (
+                    <OrgStreamPost content={post} key={post.id} />
+                ))}
         </section>
     );
 };

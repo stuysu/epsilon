@@ -110,6 +110,8 @@ interface Post {
     description: string;
     created_at: string;
     updated_at: string;
+    // hidden from members; club leaders can unarchive
+    archived_at?: string | null;
 }
 
 interface Meeting {

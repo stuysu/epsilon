@@ -17,10 +17,15 @@ import { SUPPORT_EMAIL } from "../../../../config/constants";
 const OrgStreamPost = ({
     content,
     editable,
+    canDelete,
+    onArchive,
     onDelete,
 }: {
     content: Post;
     editable?: boolean;
+    // site admins only; clubs archive posts instead
+    canDelete?: boolean;
+    onArchive?: (post: Post) => void;
     onDelete?: () => void;
 }) => {
     const { enqueueSnackbar } = useSnackbar();
@@ -62,6 +67,29 @@ const OrgStreamPost = ({
 
         if (onDelete) onDelete();
         enqueueSnackbar("Post deleted!", { variant: "success" });
+    };
+
+    const toggleArchived = async () => {
+        const archived_at = content.archived_at
+            ? null
+            : new Date().toISOString();
+        const { data, error } = await supabase
+            .from("posts")
+            .update({ archived_at })
+            .eq("id", content.id)
+            .select("id");
+
+        if (error || !data?.length) {
+            return enqueueSnackbar(
+                `Could not update post. Contact ${SUPPORT_EMAIL} for support`,
+                { variant: "error" },
+            );
+        }
+
+        if (onArchive) onArchive({ ...content, archived_at });
+        enqueueSnackbar(archived_at ? "Post archived." : "Post unarchived.", {
+            variant: "success",
+        });
     };
 
     if (editing) {
@@ -127,16 +155,36 @@ const OrgStreamPost = ({
                     <h4 className={"wrap-break-word"}>
                         {content.organizations?.name}
                     </h4>
-                    <p>{timeStr + (isEdited ? " · Edited" : "")}</p>
+                    <p>
+                        {timeStr + (isEdited ? " · Edited" : "")}
+                        {content.archived_at && " · Archived"}
+                    </p>
                 </div>
-                {editable && (
-                    <div className="flex shrink-0 gap-2.5">
-                        <AsyncButton onClick={() => setConfirmingDelete(true)}>
-                            Delete
-                        </AsyncButton>
-                        <AsyncButton onClick={() => setEditing(true)}>
-                            Edit
-                        </AsyncButton>
+                {(editable || canDelete) && (
+                    <div className="flex shrink-0 flex-wrap gap-2.5">
+                        {canDelete && (
+                            <AsyncButton
+                                onClick={() => setConfirmingDelete(true)}
+                            >
+                                Delete
+                            </AsyncButton>
+                        )}
+                        {editable && (
+                            <>
+                                <AsyncButton onClick={toggleArchived}>
+                                    {content.archived_at
+                                        ? "Unarchive"
+                                        : "Archive"}
+                                </AsyncButton>
+                                {!content.archived_at && (
+                                    <AsyncButton
+                                        onClick={() => setEditing(true)}
+                                    >
+                                        Edit
+                                    </AsyncButton>
+                                )}
+                            </>
+                        )}
                     </div>
                 )}
             </div>
@@ -199,7 +247,7 @@ const OrgStreamPost = ({
             </div>
             <UserDialog
                 title="Delete this post?"
-                description={`"${content.title}" will be removed for everyone. This can't be undone.`}
+                description={`"${content.title}" will be removed for good, including for the club's leaders. This can't be undone.`}
                 open={confirmingDelete}
                 onClose={() => setConfirmingDelete(false)}
                 onConfirm={deletePost}

@@ -250,11 +250,23 @@ const Announcements = () => {
         invalidate(["home", "announcements"]);
     };
 
+    // a half-written new announcement is kept while another one is edited
+    const draft = useRef<{ content: string; endsOn: Dayjs | null } | null>(
+        null,
+    );
+
     const startEditing = (announcement: AdminAnnouncement | null) => {
+        if (announcement && !editing) draft.current = { content, endsOn };
+        const restored = announcement ? null : draft.current;
+        if (!announcement) draft.current = null;
         setEditing(announcement);
-        setContent(announcement?.content ?? "");
+        setContent(announcement?.content ?? restored?.content ?? "");
         setEndsOn(
-            announcement?.ends_at ? toNewYork(announcement.ends_at) : null,
+            announcement
+                ? announcement.ends_at
+                    ? toNewYork(announcement.ends_at)
+                    : null
+                : (restored?.endsOn ?? null),
         );
         setEditorKey((k) => k + 1);
         // the editor is above the lists on small screens
@@ -269,9 +281,18 @@ const Announcements = () => {
             return;
         }
 
-        // shown through the end of the chosen day, New York time
-        const ends_at = endsOn ? wallClockToISO(endsOn.endOf("day")) : null;
-        if (ends_at && new Date(ends_at) <= new Date()) {
+        // shown through the end of the chosen day, New York time; an
+        // unchanged date is kept, so past announcements can still be edited
+        const sameDate =
+            !!editing?.ends_at &&
+            !!endsOn &&
+            toNewYork(editing.ends_at).isSame(endsOn, "day");
+        const ends_at = sameDate
+            ? editing!.ends_at
+            : endsOn
+              ? wallClockToISO(endsOn.endOf("day"))
+              : null;
+        if (!sameDate && ends_at && new Date(ends_at) <= new Date()) {
             enqueueSnackbar("Pick an end date that hasn't passed.", {
                 variant: "error",
             });
@@ -375,7 +396,7 @@ const Announcements = () => {
                 <div className={"min-w-0 flex-1"}>
                     <MarkupEditor
                         key={editorKey}
-                        markdown={editing?.content}
+                        markdown={content}
                         onChange={setContent}
                         onSubmit={saveAnnouncement}
                         label="Content"
@@ -383,30 +404,25 @@ const Announcements = () => {
                         submitVerb={editing ? "save" : "post"}
                         tall
                     />
-                    <DateField
-                        label="End date (optional)"
-                        value={endsOn}
-                        onChange={setEndsOn}
-                        sx={{
-                            width: "100%",
-                            maxWidth: "240px",
-                            marginTop: "16px",
-                        }}
-                    />
-                    <AsyncButton
-                        sx={{ width: "100%", marginTop: "16px" }}
-                        onClick={saveAnnouncement}
-                    >
-                        {editing ? "Save Changes" : "Post Announcement"}
-                    </AsyncButton>
-                    {editing && (
-                        <AsyncButton
-                            sx={{ width: "100%", marginTop: "8px" }}
-                            onClick={() => startEditing(null)}
-                        >
-                            Cancel Editing
-                        </AsyncButton>
-                    )}
+                    {/* the date and buttons share a row, wrapping on phones */}
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <DateField
+                            label="End date (optional)"
+                            value={endsOn}
+                            onChange={setEndsOn}
+                            sx={{ width: "100%", maxWidth: "240px" }}
+                        />
+                        <div className="ml-auto flex gap-2">
+                            {editing && (
+                                <AsyncButton onClick={() => startEditing(null)}>
+                                    Cancel
+                                </AsyncButton>
+                            )}
+                            <AsyncButton onClick={saveAnnouncement}>
+                                {editing ? "Save Changes" : "Post Announcement"}
+                            </AsyncButton>
+                        </div>
+                    </div>
                 </div>
                 <div className="flex w-full flex-col gap-8 lg:w-80 lg:shrink-0 xl:w-96">
                     <AnnouncementList

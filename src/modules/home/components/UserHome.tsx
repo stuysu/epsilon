@@ -123,6 +123,7 @@ const UserHome = () => {
                 `,
                 )
                 .in("organization_id", userOrgIds)
+                .is("archived_at", null)
                 .order("created_at", { ascending: false })
                 .returns<Post[]>();
             if (error || !data) {
