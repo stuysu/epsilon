@@ -30,40 +30,32 @@ const dayLabel = (iso: string) => {
     );
 };
 
-const Details = ({ row }: { row: AdminActionRow }) => {
-    const { quote } = summarize(row);
-    const isAnnouncement = categoryOf(row.action).key === "announcements";
-    const edited = row.old_content !== null;
-    return (
-        <div className="flex flex-col gap-4 text-sm">
-            <p className="text-typography-2">
-                {toNewYork(row.created_at).format(
-                    "dddd, MMM D, YYYY [at] h:mm A",
-                )}
-            </p>
-            {edited && (
-                <div>
-                    <h3 className="mb-1 text-typography-2">Before</h3>
-                    <MarkupDisplayer text={row.old_content!} />
-                </div>
-            )}
-            {quote && (
-                <div>
-                    {edited && (
-                        <h3 className="mb-1 text-typography-2">After</h3>
-                    )}
-                    {isAnnouncement ? (
-                        <MarkupDisplayer text={quote} />
-                    ) : (
-                        <p className="wrap-break-word whitespace-pre-wrap">
-                            {quote}
-                        </p>
-                    )}
-                </div>
-            )}
+// only edits that changed the text have something to compare
+const hasChanges = (row: AdminActionRow) =>
+    row.action === "edit_announcement" && row.old_content !== null;
+
+const Changes = ({ row }: { row: AdminActionRow }) => (
+    <div className="flex flex-col gap-4 text-sm">
+        <p className="text-typography-2">
+            Edited{" "}
+            {toNewYork(row.created_at).format("dddd, MMM D, YYYY [at] h:mm A")}
+        </p>
+        <div>
+            <h3 className="mb-1 flex items-center gap-1.5 text-typography-1 [font-variation-settings:'wght'_600]">
+                <span
+                    aria-hidden="true"
+                    className="size-2 rounded-full bg-green"
+                />
+                New version
+            </h3>
+            <MarkupDisplayer text={summarize(row).quote ?? ""} />
         </div>
-    );
-};
+        <div className="border-l-2 border-divider pl-3 text-typography-2">
+            <h3 className="mb-1">Old version</h3>
+            <MarkupDisplayer text={row.old_content ?? ""} />
+        </div>
+    </div>
+);
 
 const Entry = ({
     row,
@@ -76,6 +68,8 @@ const Entry = ({
 }) => {
     const category = categoryOf(row.action);
     const { pieces, quote, tags } = summarize(row);
+    const compare = hasChanges(row);
+    const expanded = selected && !compare;
     const quoteRef = useRef<HTMLDivElement>(null);
     const [quoteHeight, setQuoteHeight] = useState<number>();
     const [long, setLong] = useState(false);
@@ -83,16 +77,17 @@ const Entry = ({
         const el = quoteRef.current;
         if (!el) return;
         setQuoteHeight(el.scrollHeight);
-        if (!selected) setLong(el.scrollHeight > el.clientHeight + 1);
-    }, [quote, selected]);
+        if (!expanded) setLong(el.scrollHeight > el.clientHeight + 1);
+    }, [quote, expanded]);
     const time = toNewYork(row.created_at).format("h:mm A");
     return (
         <li className={selected ? "bg-layer-2" : ""}>
             <button
                 type="button"
                 onClick={onSelect}
+                disabled={!compare && !long}
                 aria-expanded={selected}
-                className="flex w-full cursor-pointer gap-3 px-4 py-3.5 text-left sm:gap-4 sm:hover:bg-layer-2"
+                className="flex w-full gap-3 px-4 py-3.5 text-left enabled:cursor-pointer sm:gap-4 sm:enabled:hover:bg-layer-2"
             >
                 <span
                     aria-hidden="true"
@@ -138,11 +133,11 @@ const Entry = ({
                         <div
                             ref={quoteRef}
                             style={
-                                selected
+                                expanded
                                     ? { maxHeight: quoteHeight }
                                     : undefined
                             }
-                            className={`mt-1.5 max-h-10 overflow-hidden transition-[max-height] duration-300 ease-in-out ${long && !selected ? "[mask-image:linear-gradient(to_bottom,#000_50%,transparent)]" : ""} border-l-2 border-divider pl-3 text-sm wrap-break-word whitespace-pre-wrap text-typography-2`}
+                            className={`mt-1.5 max-h-10 overflow-hidden transition-[max-height] duration-300 ease-in-out ${long && !expanded ? "[mask-image:linear-gradient(to_bottom,#000_50%,transparent)]" : ""} border-l-2 border-divider pl-3 text-sm wrap-break-word whitespace-pre-wrap text-typography-2`}
                         >
                             {category.key === "announcements" ? (
                                 <MarkupDisplayer text={quote} />
@@ -151,10 +146,16 @@ const Entry = ({
                             )}
                         </div>
                     )}
-                    {long && (
+                    {compare ? (
                         <span className="mt-1 block text-sm text-accent">
-                            {selected ? "Show less" : "Show more…"}
+                            {selected ? "Hide changes" : "View changes"}
                         </span>
+                    ) : (
+                        long && (
+                            <span className="mt-1 block text-sm text-accent">
+                                {expanded ? "Show less" : "Show more…"}
+                            </span>
+                        )
                     )}
                     {tags.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -170,9 +171,9 @@ const Entry = ({
                     )}
                 </div>
             </button>
-            {selected && (
+            {selected && compare && (
                 <div className="px-4 pb-4 transition-opacity duration-300 starting:opacity-0 lg:hidden">
-                    <Details row={row} />
+                    <Changes row={row} />
                 </div>
             )}
         </li>
@@ -323,7 +324,8 @@ const ActivityLog = () => {
                                                 row={row}
                                                 selected={row.id === selectedId}
                                                 onSelect={() => {
-                                                    setPanelId(row.id);
+                                                    if (hasChanges(row))
+                                                        setPanelId(row.id);
                                                     setSelectedId(
                                                         row.id === selectedId
                                                             ? null
@@ -360,14 +362,14 @@ const ActivityLog = () => {
                         )}
                     </div>
                     <aside
-                        className={`sticky top-4 mt-7 shrink-0 overflow-hidden pb-2 transition-[width,opacity] duration-300 ease-in-out max-lg:hidden ${selected ? "w-[21.5rem]" : "w-0 opacity-0"}`}
+                        className={`sticky top-4 mt-7 shrink-0 overflow-hidden pb-2 transition-[width,opacity] duration-300 ease-in-out max-lg:hidden ${selected && selected.id === panelId ? "w-[21.5rem]" : "w-0 opacity-0"}`}
                     >
                         {panel && (
                             <div
                                 key={panel.id}
                                 className="ml-6 w-80 rounded-xl bg-layer-1 p-4 shadow-control transition-opacity duration-300 starting:opacity-0"
                             >
-                                <Details row={panel} />
+                                <Changes row={panel} />
                             </div>
                         )}
                     </aside>
