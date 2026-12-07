@@ -32,8 +32,8 @@ const dayLabel = (iso: string) => {
 
 const DOT = "size-2 rounded-full";
 const MARKERS: Record<string, ReactNode> = {
-    post_announcement: <i className="bx bx-plus text-base text-green" />,
-    edit_announcement: <span className={`${DOT} bg-green`} />,
+    post_announcement: <span className={`${DOT} bg-green`} />,
+    edit_announcement: <span className={`${DOT} border-2 border-blue`} />,
     delete_announcement: <span className={`${DOT} bg-red`} />,
 };
 
@@ -131,7 +131,7 @@ const Entry = ({
                                 <div className="flex gap-2">
                                     <span
                                         aria-hidden="true"
-                                        className="flex h-5 w-4 shrink-0 items-center justify-center"
+                                        className={`flex ${compare ? "h-4" : "h-[1.2rem]"} w-4 shrink-0 items-center justify-center`}
                                     >
                                         {MARKERS[row.action]}
                                     </span>
@@ -140,7 +140,7 @@ const Entry = ({
                                     >
                                         {compare && (
                                             <p className="text-xs text-typography-1 [font-variation-settings:'wght'_600]">
-                                                New post
+                                                Edited post
                                             </p>
                                         )}
                                         <MarkupDisplayer text={quote} />
