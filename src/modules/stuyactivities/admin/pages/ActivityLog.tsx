@@ -55,7 +55,9 @@ const Details = ({ row }: { row: AdminActionRow }) => {
                     {isAnnouncement ? (
                         <MarkupDisplayer text={quote} />
                     ) : (
-                        <p className="wrap-break-word">{quote}</p>
+                        <p className="wrap-break-word whitespace-pre-wrap">
+                            {quote}
+                        </p>
                     )}
                 </div>
             )}
@@ -74,11 +76,15 @@ const Entry = ({
 }) => {
     const category = categoryOf(row.action);
     const { pieces, quote, tags } = summarize(row);
-    const quoteRef = useRef<HTMLParagraphElement>(null);
+    const quoteRef = useRef<HTMLDivElement>(null);
     const [quoteHeight, setQuoteHeight] = useState<number>();
+    const [long, setLong] = useState(false);
     useLayoutEffect(() => {
-        setQuoteHeight(quoteRef.current?.scrollHeight);
-    }, [quote]);
+        const el = quoteRef.current;
+        if (!el) return;
+        setQuoteHeight(el.scrollHeight);
+        if (!selected) setLong(el.scrollHeight > el.clientHeight + 1);
+    }, [quote, selected]);
     const time = toNewYork(row.created_at).format("h:mm A");
     return (
         <li className={selected ? "bg-layer-2" : ""}>
@@ -129,17 +135,26 @@ const Entry = ({
                         {time}
                     </time>
                     {quote && (
-                        <p
+                        <div
                             ref={quoteRef}
                             style={
                                 selected
                                     ? { maxHeight: quoteHeight }
                                     : undefined
                             }
-                            className={`mt-1.5 max-h-10 overflow-hidden transition-[max-height] duration-300 ease-in-out border-l-2 border-divider pl-3 text-sm wrap-break-word text-typography-2`}
+                            className={`mt-1.5 max-h-10 overflow-hidden transition-[max-height] duration-300 ease-in-out ${long && !selected ? "[mask-image:linear-gradient(to_bottom,#000_50%,transparent)]" : ""} border-l-2 border-divider pl-3 text-sm wrap-break-word whitespace-pre-wrap text-typography-2`}
                         >
-                            {quote}
-                        </p>
+                            {category.key === "announcements" ? (
+                                <MarkupDisplayer text={quote} />
+                            ) : (
+                                quote
+                            )}
+                        </div>
+                    )}
+                    {long && (
+                        <span className="mt-1 block text-sm text-accent">
+                            {selected ? "Show less" : "Show more…"}
+                        </span>
                     )}
                     {tags.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
