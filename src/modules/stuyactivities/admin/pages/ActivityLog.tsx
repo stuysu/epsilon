@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { supabase } from "../../../../lib/supabaseClient";
 import useCachedQuery from "../../../../lib/useCachedQuery";
 import AsyncButton from "../../../../components/ui/buttons/AsyncButton";
@@ -74,6 +74,11 @@ const Entry = ({
 }) => {
     const category = categoryOf(row.action);
     const { pieces, quote, tags } = summarize(row);
+    const quoteRef = useRef<HTMLParagraphElement>(null);
+    const [quoteHeight, setQuoteHeight] = useState<number>();
+    useLayoutEffect(() => {
+        setQuoteHeight(quoteRef.current?.scrollHeight);
+    }, [quote]);
     const time = toNewYork(row.created_at).format("h:mm A");
     return (
         <li className={selected ? "bg-layer-2" : ""}>
@@ -124,7 +129,15 @@ const Entry = ({
                         {time}
                     </time>
                     {quote && (
-                        <p className="mt-1.5 line-clamp-2 border-l-2 border-divider pl-3 text-sm wrap-break-word text-typography-2">
+                        <p
+                            ref={quoteRef}
+                            style={
+                                selected
+                                    ? { maxHeight: quoteHeight }
+                                    : undefined
+                            }
+                            className={`mt-1.5 max-h-10 overflow-hidden transition-[max-height] duration-300 ease-in-out border-l-2 border-divider pl-3 text-sm wrap-break-word text-typography-2`}
+                        >
                             {quote}
                         </p>
                     )}
@@ -143,7 +156,7 @@ const Entry = ({
                 </div>
             </button>
             {selected && (
-                <div className="px-4 pb-4 lg:hidden">
+                <div className="px-4 pb-4 transition-opacity duration-300 starting:opacity-0 lg:hidden">
                     <Details row={row} />
                 </div>
             )}
@@ -156,6 +169,8 @@ const ActivityLog = () => {
     const [actor, setActor] = useState(ALL);
     const [page, setPage] = useState(0);
     const [selectedId, setSelectedId] = useState<number | null>(null);
+    // stays set while the panel closes, so it doesn't empty mid-animation
+    const [panelId, setPanelId] = useState<number | null>(null);
 
     const filters = useCachedQuery<Filters>(
         ["admin", "activity-log", "filters"],
@@ -199,6 +214,7 @@ const ActivityLog = () => {
     };
 
     const selected = data?.rows.find((r) => r.id === selectedId);
+    const panel = data?.rows.find((r) => r.id === panelId);
 
     const days: { label: string; rows: AdminActionRow[] }[] = [];
     for (const row of data?.rows ?? []) {
@@ -277,7 +293,7 @@ const ActivityLog = () => {
                     }
                 />
             ) : (
-                <div className="flex items-start gap-6">
+                <div className="flex items-start">
                     <div className="min-w-0 flex-1">
                         <div className="flex flex-col gap-6">
                             {days.map((day) => (
@@ -291,13 +307,14 @@ const ActivityLog = () => {
                                                 key={row.id}
                                                 row={row}
                                                 selected={row.id === selectedId}
-                                                onSelect={() =>
+                                                onSelect={() => {
+                                                    setPanelId(row.id);
                                                     setSelectedId(
                                                         row.id === selectedId
                                                             ? null
                                                             : row.id,
-                                                    )
-                                                }
+                                                    );
+                                                }}
                                             />
                                         ))}
                                     </ul>
@@ -327,11 +344,18 @@ const ActivityLog = () => {
                             </nav>
                         )}
                     </div>
-                    {selected && (
-                        <aside className="sticky top-4 w-80 shrink-0 rounded-xl bg-layer-1 p-4 shadow-control max-lg:hidden">
-                            <Details row={selected} />
-                        </aside>
-                    )}
+                    <aside
+                        className={`sticky top-4 mt-7 shrink-0 overflow-hidden pb-2 transition-[width,opacity] duration-300 ease-in-out max-lg:hidden ${selected ? "w-[21.5rem]" : "w-0 opacity-0"}`}
+                    >
+                        {panel && (
+                            <div
+                                key={panel.id}
+                                className="ml-6 w-80 rounded-xl bg-layer-1 p-4 shadow-control transition-opacity duration-300 starting:opacity-0"
+                            >
+                                <Details row={panel} />
+                            </div>
+                        )}
+                    </aside>
                 </div>
             )}
         </div>
