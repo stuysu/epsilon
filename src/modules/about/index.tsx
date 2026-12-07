@@ -144,7 +144,7 @@ const Index = () => {
                     },
                     {
                         role: "programming",
-                        names: ["Mekot Sarder, Hana Fathony"],
+                        names: ["Mekot Sarder, Hana Fathony, Ryan Bergman"],
                     },
                     { role: "management", names: ["Nathan Lai"] },
                 ],
