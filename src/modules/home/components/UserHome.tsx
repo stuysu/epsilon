@@ -18,6 +18,10 @@ import useNow from "../../../utils/useNow";
 import { SUPPORT_EMAIL } from "../../../config/constants";
 import { useRoomShareCounts } from "../../stuyactivities/orgs/roomShare";
 
+// older posts stay on each club's page
+const POSTS_LIMIT = 30;
+const POSTS_STEP = 5;
+
 const greetingFor = (hour: number) =>
     hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
@@ -45,6 +49,7 @@ const UserHome = () => {
     const timeGreeting = greetingFor(new Date(useNow()).getHours());
 
     const [visibleAnnouncements, setVisibleAnnouncements] = useState(3);
+    const [visiblePosts, setVisiblePosts] = useState(POSTS_STEP);
     // below the two-column layout, long tile lists fold to two rows so meetings stay near the top
     const activeCount = (user.memberships || []).filter((m) => m.active).length;
     const [showAllTiles, setShowAllTiles] = useState(false);
@@ -125,6 +130,7 @@ const UserHome = () => {
                 .in("organization_id", userOrgIds)
                 .is("archived_at", null)
                 .order("created_at", { ascending: false })
+                .limit(POSTS_LIMIT)
                 .returns<Post[]>();
             if (error || !data) {
                 failed("posts");
@@ -151,179 +157,116 @@ const UserHome = () => {
     return (
         // one container, the Figma content width (wider on huge screens), so both columns stay together
         <div className="mx-auto min-h-[90vh] w-full max-w-[calc(var(--frame)+6rem)] px-3 pb-8 pt-4 sm:px-12 sm:pt-8">
-            <header className="flex flex-col mb-10">
-                <h1>
-                    {timeGreeting}, {user.first_name}!
-                </h1>
-                <h2 className={"-mt-1.5"}>Here's what's happening.</h2>
-            </header>
-
-            {/* equal halves from lg; tiles stretch to a set count per row so no partial row of space is left over */}
+            {/* equal halves from lg; the greeting tops the left column so the right one starts beside it */}
             <section className="relative mb-10 grid w-full grid-cols-1 gap-12 lg:grid-cols-2">
-                {/* the negative margin and matching padding give the hover glow room inside the scroller */}
-                <div className="-mx-3 -my-8 min-w-0 sm:-mx-8 lg:sticky lg:top-0 lg:self-start [--tiles-max:100000px] lg:[--tiles-max:calc(100dvh-1rem)]">
-                    <div
-                        id="home-activity-tiles"
-                        className={`grid max-h-(--tiles-max) w-full overflow-y-auto overflow-x-hidden scrollbar-thin grid-cols-2 content-start gap-x-3 gap-y-2 px-3 py-8 sm:grid-cols-3 sm:gap-x-4 sm:px-8 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-3 min-[2300px]:grid-cols-4 ${
-                            foldPhone
-                                ? "max-sm:[&>*:nth-child(n+5)]:hidden"
-                                : ""
-                        } ${
-                            foldSm
-                                ? "sm:max-md:[&>*:nth-child(n+7)]:hidden"
-                                : ""
-                        } ${
-                            foldMd
-                                ? "md:max-lg:[&>*:nth-child(n+9)]:hidden"
-                                : ""
-                        }`}
-                    >
-                        {user.memberships?.map((membership) => {
-                            if (membership.active)
-                                return (
-                                    <OrgBlock
-                                        fluid
-                                        key={membership.id}
-                                        name={
-                                            membership?.organizations?.name ||
-                                            "No Name"
-                                        }
-                                        role={membership?.role || "MEMBER"}
-                                        role_name={membership?.role_name}
-                                        url={
-                                            membership?.organizations?.url ||
-                                            "/"
-                                        }
-                                        picture={
-                                            membership?.organizations?.picture
-                                        }
-                                        badge={shareRequests.get(
-                                            membership.organizations?.id ?? -1,
-                                        )}
-                                    />
-                                );
-                            return null;
-                        })}
-                        {/* a link, so the keyboard reaches it; hover shades the
-                            tile rather than fading its text */}
-                        <Link
-                            to="/stuyactivities"
-                            // the outline is inset, since the scroller clips outside the tile
-                            className="flex aspect-square w-full items-center justify-center flex-col rounded-xl px-2 text-center no-underline transition-colors sm:hover:bg-layer-1 border-accent border-dashed border focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-typography-1"
+                <div className="min-w-0">
+                    <header className="flex flex-col mb-10">
+                        <h1>
+                            {timeGreeting}, {user.first_name}!
+                        </h1>
+                        <h2 className={"-mt-1.5"}>Here's what's happening.</h2>
+                    </header>
+                    {/* the negative margin and matching padding give the hover glow room inside the scroller */}
+                    <div className="-mx-3 -my-8 min-w-0 sm:-mx-8 lg:sticky lg:top-0 [--tiles-max:100000px] lg:[--tiles-max:calc(100dvh-1rem)]">
+                        <div
+                            id="home-activity-tiles"
+                            className={`grid max-h-(--tiles-max) w-full overflow-y-auto overflow-x-hidden scrollbar-thin grid-cols-2 content-start gap-x-3 gap-y-2 px-3 py-8 sm:grid-cols-3 sm:gap-x-4 sm:px-8 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-3 min-[2300px]:grid-cols-4 ${
+                                foldPhone
+                                    ? "max-sm:[&>*:nth-child(n+5)]:hidden"
+                                    : ""
+                            } ${
+                                foldSm
+                                    ? "sm:max-md:[&>*:nth-child(n+7)]:hidden"
+                                    : ""
+                            } ${
+                                foldMd
+                                    ? "md:max-lg:[&>*:nth-child(n+9)]:hidden"
+                                    : ""
+                            }`}
                         >
-                            <i
-                                className="bx bx-md bx-plus-circle mb-5 text-accent"
-                                aria-hidden="true"
-                            ></i>
-                            <p className="text-accent">Join an Activity!</p>
-                        </Link>
-                    </div>
-                    <div
-                        className={`relative z-10 -mt-6 mb-8 px-3 sm:px-8 lg:hidden ${
-                            showAllTiles || activeCount > 8
-                                ? ""
-                                : activeCount > 6
-                                  ? "md:hidden"
-                                  : activeCount > 4
-                                    ? "sm:hidden"
-                                    : "hidden"
-                        }`}
-                    >
-                        <button
-                            ref={toggleRef}
-                            type="button"
-                            aria-expanded={showAllTiles}
-                            aria-controls="home-activity-tiles"
-                            onClick={() => {
-                                setShowAllTiles(!showAllTiles);
-                                if (showAllTiles)
-                                    requestAnimationFrame(() =>
-                                        toggleRef.current?.scrollIntoView({
-                                            block: "nearest",
-                                        }),
+                            {user.memberships?.map((membership) => {
+                                if (membership.active)
+                                    return (
+                                        <OrgBlock
+                                            fluid
+                                            key={membership.id}
+                                            name={
+                                                membership?.organizations
+                                                    ?.name || "No Name"
+                                            }
+                                            role={membership?.role || "MEMBER"}
+                                            role_name={membership?.role_name}
+                                            url={
+                                                membership?.organizations
+                                                    ?.url || "/"
+                                            }
+                                            picture={
+                                                membership?.organizations
+                                                    ?.picture
+                                            }
+                                            badge={shareRequests.get(
+                                                membership.organizations?.id ??
+                                                    -1,
+                                            )}
+                                        />
                                     );
-                            }}
-                            className="flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-layer-1 px-4 text-sm font-semibold text-typography-1 shadow-control transition-colors sm:hover:bg-layer-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1"
+                                return null;
+                            })}
+                            {/* a link, so the keyboard reaches it; hover shades the
+                            tile rather than fading its text */}
+                            <Link
+                                to="/stuyactivities"
+                                // the outline is inset, since the scroller clips outside the tile
+                                className="flex aspect-square w-full items-center justify-center flex-col rounded-xl px-2 text-center no-underline transition-colors sm:hover:bg-layer-1 border-accent border-dashed border focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-typography-1"
+                            >
+                                <i
+                                    className="bx bx-md bx-plus-circle mb-5 text-accent"
+                                    aria-hidden="true"
+                                ></i>
+                                <p className="text-accent">Join an Activity!</p>
+                            </Link>
+                        </div>
+                        <div
+                            className={`relative z-10 -mt-6 mb-8 px-3 sm:px-8 lg:hidden ${
+                                showAllTiles || activeCount > 8
+                                    ? ""
+                                    : activeCount > 6
+                                      ? "md:hidden"
+                                      : activeCount > 4
+                                        ? "sm:hidden"
+                                        : "hidden"
+                            }`}
                         >
-                            {showAllTiles
-                                ? "Show fewer"
-                                : `Show all ${activeCount} activities`}
-                            <i
-                                aria-hidden="true"
-                                className={`bx bx-chevron-down text-lg transition-transform ${
-                                    showAllTiles ? "rotate-180" : ""
-                                }`}
-                            />
-                        </button>
+                            <button
+                                ref={toggleRef}
+                                type="button"
+                                aria-expanded={showAllTiles}
+                                aria-controls="home-activity-tiles"
+                                onClick={() => {
+                                    setShowAllTiles(!showAllTiles);
+                                    if (showAllTiles)
+                                        requestAnimationFrame(() =>
+                                            toggleRef.current?.scrollIntoView({
+                                                block: "nearest",
+                                            }),
+                                        );
+                                }}
+                                className="flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-layer-1 px-4 text-sm font-semibold text-typography-1 shadow-control transition-colors sm:hover:bg-layer-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1"
+                            >
+                                {showAllTiles
+                                    ? "Show fewer"
+                                    : `Show all ${activeCount} activities`}
+                                <i
+                                    aria-hidden="true"
+                                    className={`bx bx-chevron-down text-lg transition-transform ${
+                                        showAllTiles ? "rotate-180" : ""
+                                    }`}
+                                />
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div className="min-w-0 flex flex-col gap-14">
-                    <div className={"relative w-full group"}>
-                        <div className={"relative z-10"}>
-                            <ItemList
-                                title={"My Meetings"}
-                                height={"auto"}
-                                icon={"bx-calendar-week text-yellow"}
-                            >
-                                {upcomingMeetings.length === 0 && (
-                                    <p className={"bg-layer-2 p-4"}>
-                                        No upcoming meetings. Check back later!
-                                    </p>
-                                )}
-                                {upcomingMeetings.map((meeting) => (
-                                    <UpcomingMeeting
-                                        url={meeting.organizations.url}
-                                        key={meeting.id}
-                                        id={meeting.id}
-                                        title={meeting.title}
-                                        description={meeting.description}
-                                        start_time={meeting.start_time}
-                                        end_time={meeting.end_time}
-                                        org_name={meeting.organizations.name}
-                                        org_picture={
-                                            meeting.organizations.picture
-                                        }
-                                        room_name={meeting.rooms?.name}
-                                        advisor={meeting.advisor}
-                                    />
-                                ))}
-                            </ItemList>
-                        </div>
-                        <div
-                            className="
-                            absolute
-                            bottom-0
-                            left-0
-                            right-0
-                            p-2.5
-                            ml-[4%]
-                            mr-[4%]
-                            flex
-                            justify-center
-                            max-sm:translate-y-7
-                            sm:group-hover:translate-y-7
-                            sm:group-focus-within:translate-y-7
-                            transition-transform
-                            w-[92%]
-                            z-1
-                            rounded-xl
-                            bg-layer-1
-                            shadow-control"
-                        >
-                            <p className={"pt-4 important"}>
-                                <a
-                                    href={"/meetings"}
-                                    className={
-                                        "touch-target sm:hover:opacity-75 transition-colors no-underline"
-                                    }
-                                >
-                                    View Calendar
-                                </a>{" "}
-                                · {upcomingMeetings.length} Upcoming
-                            </p>
-                        </div>
-                    </div>
-
                     <div className={"relative w-full group"}>
                         <div className={"relative z-10"}>
                             <ItemList
@@ -401,10 +344,91 @@ const UserHome = () => {
                         </div>
                     </div>
 
+                    <div className={"relative w-full group"}>
+                        <div className={"relative z-10"}>
+                            <ItemList
+                                title={"My Meetings"}
+                                height={"auto"}
+                                icon={"bx-calendar-week text-yellow"}
+                            >
+                                {upcomingMeetings.length === 0 && (
+                                    <p className={"bg-layer-2 p-4"}>
+                                        No upcoming meetings. Check back later!
+                                    </p>
+                                )}
+                                {upcomingMeetings.map((meeting) => (
+                                    <UpcomingMeeting
+                                        url={meeting.organizations.url}
+                                        key={meeting.id}
+                                        id={meeting.id}
+                                        title={meeting.title}
+                                        description={meeting.description}
+                                        start_time={meeting.start_time}
+                                        end_time={meeting.end_time}
+                                        org_name={meeting.organizations.name}
+                                        org_picture={
+                                            meeting.organizations.picture
+                                        }
+                                        room_name={meeting.rooms?.name}
+                                        advisor={meeting.advisor}
+                                    />
+                                ))}
+                            </ItemList>
+                        </div>
+                        <div
+                            className="
+                            absolute
+                            bottom-0
+                            left-0
+                            right-0
+                            p-2.5
+                            ml-[4%]
+                            mr-[4%]
+                            flex
+                            justify-center
+                            max-sm:translate-y-7
+                            sm:group-hover:translate-y-7
+                            sm:group-focus-within:translate-y-7
+                            transition-transform
+                            w-[92%]
+                            z-1
+                            rounded-xl
+                            bg-layer-1
+                            shadow-control"
+                        >
+                            <p className={"pt-4 important"}>
+                                <a
+                                    href={"/meetings"}
+                                    className={
+                                        "touch-target sm:hover:opacity-75 transition-colors no-underline"
+                                    }
+                                >
+                                    View Calendar
+                                </a>{" "}
+                                · {upcomingMeetings.length} Upcoming
+                            </p>
+                        </div>
+                    </div>
+
                     <div className={"flex flex-col gap-8"}>
-                        {posts.map((post, i) => (
-                            <OrgStreamPost content={post} key={i} />
+                        {posts.slice(0, visiblePosts).map((post) => (
+                            <OrgStreamPost content={post} key={post.id} />
                         ))}
+                        {posts.length > visiblePosts && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setVisiblePosts((n) => n + POSTS_STEP)
+                                }
+                                className="flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-layer-1 px-4 text-sm font-semibold text-typography-1 shadow-control transition-colors sm:hover:bg-layer-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1"
+                            >
+                                Show more posts
+                                <i
+                                    aria-hidden="true"
+                                    className="bx bx-chevron-down text-lg"
+                                />
+                            </button>
+                        )}
                     </div>
                 </div>
             </section>
