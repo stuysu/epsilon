@@ -128,6 +128,7 @@ const orgColumns = (access: OrgAccess, signedIn: boolean) => `
         description,
         created_at,
         updated_at,
+        archived_at,
         organizations (
             name,
             picture,

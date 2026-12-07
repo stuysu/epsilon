@@ -16,6 +16,7 @@ const row = (
     target_type: null,
     target_id: null,
     details,
+    old_content: null,
     created_at: "2026-11-20T12:00:00Z",
     users: { first_name: "Sam", last_name: "Admin" },
 });
@@ -31,6 +32,7 @@ describe("activity log", () => {
         expect(categoryOf("delete_charter").key).toBe("charters");
         expect(categoryOf("grant_room").key).toBe("rooms");
         expect(categoryOf("force_reserve").key).toBe("bookings");
+        expect(categoryOf("pin_announcement").key).toBe("announcements");
         expect(categoryOf("new_thing").key).toBe("other");
     });
 
@@ -45,6 +47,9 @@ describe("activity log", () => {
             reason: "Too short",
         });
         expect(sentence(rejected)).toBe("rejected test-club");
+        expect(sentence(row("unpin_announcement", { title: "Hi" }))).toBe(
+            "unpinned an announcement",
+        );
         expect(summarize(rejected).quote).toBe("Too short");
 
         const blocked = row("block_rooms", {

@@ -4,6 +4,7 @@ export type AdminActionRow = {
     target_type: string | null;
     target_id: number | null;
     details: Record<string, unknown> | null;
+    old_content: string | null;
     created_at: string;
     users: { first_name: string | null; last_name: string | null } | null;
 };
@@ -73,6 +74,8 @@ export const CATEGORIES: Category[] = [
             "post_announcement",
             "edit_announcement",
             "delete_announcement",
+            "pin_announcement",
+            "unpin_announcement",
         ],
     },
     {
@@ -136,6 +139,8 @@ const ANNOUNCEMENT_VERBS: Record<string, string> = {
     post_announcement: "posted",
     edit_announcement: "edited",
     delete_announcement: "deleted",
+    pin_announcement: "pinned",
+    unpin_announcement: "unpinned",
 };
 
 export const summarize = ({ action, details }: AdminActionRow): Summary => {
@@ -232,6 +237,8 @@ export const summarize = ({ action, details }: AdminActionRow): Summary => {
         case "post_announcement":
         case "edit_announcement":
         case "delete_announcement":
+        case "pin_announcement":
+        case "unpin_announcement":
             return {
                 pieces: s(`${ANNOUNCEMENT_VERBS[action]} an announcement`),
                 quote: text(d.title) || undefined,

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { supabase } from "../../../../lib/supabaseClient";
 import useCachedQuery from "../../../../lib/useCachedQuery";
 import AsyncButton from "../../../../components/ui/buttons/AsyncButton";
 import SelectField from "../../../../components/ui/input/SelectField";
 import ContentUnavailable from "../../../../components/ui/content/ContentUnavailable";
+import MarkupDisplayer from "../../../../components/markup/MarkupDisplayer";
 import { SUPPORT_EMAIL } from "../../../../config/constants";
 import { toNewYork } from "../../../../utils/NewYorkTime";
 import {
@@ -29,9 +30,52 @@ const dayLabel = (iso: string) => {
     );
 };
 
-const Entry = ({ row }: { row: AdminActionRow }) => {
+const DOT = "size-2 rounded-full";
+const MARKERS: Record<string, ReactNode> = {
+    post_announcement: <span className={`${DOT} bg-green`} />,
+    edit_announcement: <span className={`${DOT} border-2 border-blue`} />,
+    delete_announcement: <span className={`${DOT} bg-red`} />,
+    pin_announcement: <i className="bx bx-pin text-xs" />,
+    unpin_announcement: <i className="bx bx-pin text-xs" />,
+};
+
+// only edits that changed the text have an old version to show
+const hasChanges = (row: AdminActionRow) =>
+    row.action === "edit_announcement" && row.old_content !== null;
+
+const Entry = ({
+    row,
+    selected,
+    onSelect,
+}: {
+    row: AdminActionRow;
+    selected: boolean;
+    onSelect: () => void;
+}) => {
     const category = categoryOf(row.action);
     const { pieces, quote, tags } = summarize(row);
+    const compare = hasChanges(row);
+    const quoteId = useId();
+    const quoteRef = useRef<HTMLDivElement>(null);
+    const [quoteHeight, setQuoteHeight] = useState<number>();
+    const [long, setLong] = useState(false);
+    useLayoutEffect(() => {
+        const el = quoteRef.current;
+        if (!el) return;
+        const measure = () => {
+            setQuoteHeight(el.scrollHeight);
+            // compare to the closed height (max-h-10), not the current one,
+            // which is still mid-animation right after closing
+            const rem = parseFloat(
+                getComputedStyle(document.documentElement).fontSize,
+            );
+            setLong(el.scrollHeight > 2.5 * rem + 1);
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [quote, selected]);
     const time = toNewYork(row.created_at).format("h:mm A");
     return (
         <li className="flex gap-3 px-4 py-3.5 sm:gap-4">
@@ -76,9 +120,56 @@ const Entry = ({ row }: { row: AdminActionRow }) => {
                     {time}
                 </time>
                 {quote && (
-                    <p className="mt-1.5 border-l-2 border-divider pl-3 text-sm wrap-break-word text-typography-2">
-                        {quote}
-                    </p>
+                    <div
+                        id={quoteId}
+                        ref={quoteRef}
+                        style={
+                            selected ? { maxHeight: quoteHeight } : undefined
+                        }
+                        className={`mt-1.5 max-h-10 overflow-hidden transition-[max-height] duration-300 ease-in-out motion-reduce:transition-none ${long && !selected ? "[mask-image:linear-gradient(to_bottom,#000_50%,transparent)]" : ""} text-sm wrap-break-word text-typography-2`}
+                    >
+                        {category.key === "announcements" ? (
+                            <div className="flex gap-2">
+                                <span
+                                    aria-hidden="true"
+                                    className={`flex ${compare ? "h-4" : "h-[1.2rem]"} w-4 shrink-0 items-center justify-center`}
+                                >
+                                    {MARKERS[row.action]}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    {compare && (
+                                        <p className="text-xs text-typography-1 [font-variation-settings:'wght'_600]">
+                                            New
+                                        </p>
+                                    )}
+                                    <MarkupDisplayer text={quote} />
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="border-l-2 border-divider pl-3 whitespace-pre-wrap">
+                                {quote}
+                            </div>
+                        )}
+                        {compare && (
+                            <div className="mt-3 ml-6 border-l-2 border-divider pl-3 opacity-70">
+                                <p className="text-xs [font-variation-settings:'wght'_600]">
+                                    Previous
+                                </p>
+                                <MarkupDisplayer text={row.old_content!} />
+                            </div>
+                        )}
+                    </div>
+                )}
+                {long && (
+                    <button
+                        type="button"
+                        onClick={onSelect}
+                        aria-expanded={selected}
+                        aria-controls={quoteId}
+                        className="mt-1 min-h-11 rounded-sm text-sm text-accent sm:min-h-0 sm:hover:underline focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1"
+                    >
+                        {selected ? "Show less" : "Show more"}
+                    </button>
                 )}
                 {tags.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -101,6 +192,7 @@ const ActivityLog = () => {
     const [category, setCategory] = useState(ALL);
     const [actor, setActor] = useState(ALL);
     const [page, setPage] = useState(0);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
 
     const filters = useCachedQuery<Filters>(
         ["admin", "activity-log", "filters"],
@@ -120,7 +212,7 @@ const ActivityLog = () => {
             let query = supabase
                 .from("admin_actions")
                 .select(
-                    "id, action, target_type, target_id, details, created_at, users (first_name, last_name)",
+                    "id, action, target_type, target_id, details, old_content, created_at, users (first_name, last_name)",
                     { count: "exact" },
                 )
                 .order("created_at", { ascending: false })
@@ -229,7 +321,18 @@ const ActivityLog = () => {
                                 </h2>
                                 <ul className="flex flex-col divide-y divide-divider overflow-hidden rounded-xl bg-layer-1 shadow-control">
                                     {day.rows.map((row) => (
-                                        <Entry key={row.id} row={row} />
+                                        <Entry
+                                            key={row.id}
+                                            row={row}
+                                            selected={row.id === selectedId}
+                                            onSelect={() =>
+                                                setSelectedId(
+                                                    row.id === selectedId
+                                                        ? null
+                                                        : row.id,
+                                                )
+                                            }
+                                        />
                                     ))}
                                 </ul>
                             </section>

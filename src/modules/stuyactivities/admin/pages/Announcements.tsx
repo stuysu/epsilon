@@ -30,10 +30,12 @@ const ICON_BUTTON =
 // long announcements are cut to a few lines until opened
 const AnnouncementItem = ({
     announcement,
+    onEdit,
     onTogglePin,
     onDelete,
 }: {
     announcement: AdminAnnouncement;
+    onEdit: () => void;
     onTogglePin?: () => Promise<void>;
     onDelete: () => void;
 }) => {
@@ -94,6 +96,15 @@ const AnnouncementItem = ({
                     </button>
                 )}
             </div>
+            <button
+                type="button"
+                aria-label="Edit"
+                title="Edit"
+                className={ICON_BUTTON}
+                onClick={onEdit}
+            >
+                <i aria-hidden="true" className="bx bx-pencil text-lg" />
+            </button>
             {onTogglePin && (
                 <button
                     type="button"
@@ -132,6 +143,7 @@ const AnnouncementList = ({
     title,
     empty,
     announcements,
+    onEdit,
     onTogglePin,
     onDelete,
     defaultOpen = true,
@@ -140,6 +152,7 @@ const AnnouncementList = ({
     title: string;
     empty: string;
     announcements: AdminAnnouncement[];
+    onEdit: (a: AdminAnnouncement) => void;
     onTogglePin?: (a: AdminAnnouncement) => Promise<void>;
     onDelete: (a: AdminAnnouncement) => void;
     defaultOpen?: boolean;
@@ -175,6 +188,7 @@ const AnnouncementList = ({
                     <AnnouncementItem
                         key={announcement.id}
                         announcement={announcement}
+                        onEdit={() => onEdit(announcement)}
                         onTogglePin={
                             onTogglePin && (() => onTogglePin(announcement))
                         }
@@ -200,6 +214,7 @@ const Announcements = () => {
     const { enqueueSnackbar } = useSnackbar();
     const [announcements, setAnnouncements] = useState<AdminAnnouncement[]>([]);
     const [deleting, setDeleting] = useState<AdminAnnouncement | null>(null);
+    const [editing, setEditing] = useState<AdminAnnouncement | null>(null);
 
     useEffect(() => {
         const fetchAnnouncements = async () => {
@@ -235,7 +250,30 @@ const Announcements = () => {
         invalidate(["home", "announcements"]);
     };
 
-    const createAnnouncement = async () => {
+    // a half-written new announcement is kept while another one is edited
+    const draft = useRef<{ content: string; endsOn: Dayjs | null } | null>(
+        null,
+    );
+
+    const startEditing = (announcement: AdminAnnouncement | null) => {
+        if (announcement && !editing) draft.current = { content, endsOn };
+        const restored = announcement ? null : draft.current;
+        if (!announcement) draft.current = null;
+        setEditing(announcement);
+        setContent(announcement?.content ?? restored?.content ?? "");
+        setEndsOn(
+            announcement
+                ? announcement.ends_at
+                    ? toNewYork(announcement.ends_at)
+                    : null
+                : (restored?.endsOn ?? null),
+        );
+        setEditorKey((k) => k + 1);
+        // the editor is above the lists on small screens
+        if (announcement) window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    const saveAnnouncement = async () => {
         if (isBlankMarkdown(content)) {
             enqueueSnackbar("Announcement cannot be empty.", {
                 variant: "error",
@@ -243,35 +281,59 @@ const Announcements = () => {
             return;
         }
 
-        // shown through the end of the chosen day, New York time
-        const ends_at = endsOn ? wallClockToISO(endsOn.endOf("day")) : null;
-        if (ends_at && new Date(ends_at) <= new Date()) {
+        // shown through the end of the chosen day, New York time; an
+        // unchanged date is kept, so past announcements can still be edited
+        const sameDate =
+            !!editing?.ends_at &&
+            !!endsOn &&
+            toNewYork(editing.ends_at).isSame(endsOn, "day");
+        const ends_at = sameDate
+            ? editing!.ends_at
+            : endsOn
+              ? wallClockToISO(endsOn.endOf("day"))
+              : null;
+        if (!sameDate && ends_at && new Date(ends_at) <= new Date()) {
             enqueueSnackbar("Pick an end date that hasn't passed.", {
                 variant: "error",
             });
             return;
         }
 
-        const { data, error } = await supabase
-            .from("announcements")
-            .insert({ content, ends_at })
-            .select("*")
-            .limit(1)
-            .single();
+        const { data, error } = editing
+            ? await supabase
+                  .from("announcements")
+                  .update({ content, ends_at })
+                  .eq("id", editing.id)
+                  .select("*")
+                  .single()
+            : await supabase
+                  .from("announcements")
+                  .insert({ content, ends_at })
+                  .select("*")
+                  .limit(1)
+                  .single();
 
         if (error || !data) {
             enqueueSnackbar(
-                `Failed to create announcement. Contact ${SUPPORT_EMAIL} for support.`,
+                `Failed to ${editing ? "save" : "create"} announcement. Contact ${SUPPORT_EMAIL} for support.`,
                 { variant: "error" },
             );
             return;
         }
 
-        setContent("");
-        setEditorKey((k) => k + 1);
-        setEndsOn(null);
-        changed((current) => [data as AdminAnnouncement, ...current], true);
-        enqueueSnackbar("Announcement posted.", { variant: "success" });
+        const saved = data as AdminAnnouncement;
+        startEditing(null);
+        changed(
+            (current) =>
+                editing
+                    ? current.map((a) => (a.id === saved.id ? saved : a))
+                    : [saved, ...current],
+            true,
+        );
+        enqueueSnackbar(
+            editing ? "Announcement updated." : "Announcement posted.",
+            { variant: "success" },
+        );
     };
 
     const togglePin = async (announcement: AdminAnnouncement) => {
@@ -313,6 +375,7 @@ const Announcements = () => {
             return;
         }
 
+        if (editing?.id === id) startEditing(null);
         changed((current) => current.filter((a) => a.id !== id));
         enqueueSnackbar("Announcement deleted.", { variant: "success" });
     };
@@ -333,35 +396,40 @@ const Announcements = () => {
                 <div className={"min-w-0 flex-1"}>
                     <MarkupEditor
                         key={editorKey}
+                        markdown={content}
                         onChange={setContent}
-                        onSubmit={createAnnouncement}
+                        onSubmit={saveAnnouncement}
                         label="Content"
                         placeholder="Write an announcement"
-                        submitVerb="post"
+                        submitVerb={editing ? "save" : "post"}
                         tall
                     />
-                    <DateField
-                        label="End date (optional)"
-                        value={endsOn}
-                        onChange={setEndsOn}
-                        sx={{
-                            width: "100%",
-                            maxWidth: "240px",
-                            marginTop: "16px",
-                        }}
-                    />
-                    <AsyncButton
-                        sx={{ width: "100%", marginTop: "16px" }}
-                        onClick={createAnnouncement}
-                    >
-                        Post Announcement
-                    </AsyncButton>
+                    {/* the date and buttons share a row, wrapping on phones */}
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <DateField
+                            label="End date (optional)"
+                            value={endsOn}
+                            onChange={setEndsOn}
+                            sx={{ width: "100%", maxWidth: "240px" }}
+                        />
+                        <div className="ml-auto flex gap-2">
+                            {editing && (
+                                <AsyncButton onClick={() => startEditing(null)}>
+                                    Cancel
+                                </AsyncButton>
+                            )}
+                            <AsyncButton onClick={saveAnnouncement}>
+                                {editing ? "Save Changes" : "Post Announcement"}
+                            </AsyncButton>
+                        </div>
+                    </div>
                 </div>
                 <div className="flex w-full flex-col gap-8 lg:w-80 lg:shrink-0 xl:w-96">
                     <AnnouncementList
                         id="current-announcements"
                         title="Current Announcements"
                         empty="No current announcements."
+                        onEdit={startEditing}
                         announcements={current}
                         onTogglePin={togglePin}
                         onDelete={setDeleting}
@@ -370,6 +438,7 @@ const Announcements = () => {
                         id="past-announcements"
                         title="Past Announcements"
                         empty="No past announcements."
+                        onEdit={startEditing}
                         announcements={past}
                         onDelete={setDeleting}
                         defaultOpen={false}
