@@ -60,7 +60,12 @@ const Entry = ({
         const el = quoteRef.current;
         if (!el) return;
         setQuoteHeight(el.scrollHeight);
-        if (!selected) setLong(el.scrollHeight > el.clientHeight + 1);
+        // compare to the closed height (max-h-10), not the current one, which
+        // is still mid-animation right after closing
+        const rem = parseFloat(
+            getComputedStyle(document.documentElement).fontSize,
+        );
+        setLong(el.scrollHeight > 2.5 * rem + 1);
     }, [quote, selected]);
     const time = toNewYork(row.created_at).format("h:mm A");
     return (
