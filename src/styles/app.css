@@ -707,3 +707,69 @@
         animation: none;
     }
 }
+
+/* catalog card tag row (OrgCard TagStrip): fades animate with the glide */
+@property --tag-fade-l {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+@property --tag-fade-r {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+.tag-strip {
+    --tag-ease: cubic-bezier(0.45, 0, 0.25, 1);
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--tag-fade-l),
+        #000 calc(100% - var(--tag-fade-r)),
+        transparent
+    );
+    transition:
+        --tag-fade-l var(--tag-back) var(--tag-ease),
+        --tag-fade-r var(--tag-back) var(--tag-ease);
+}
+.tag-strip::-webkit-scrollbar {
+    display: none;
+}
+.tag-strip[data-more-left] {
+    --tag-fade-l: 24px;
+}
+.tag-strip[data-more-right] {
+    --tag-fade-r: 24px;
+}
+.tag-strip-track {
+    display: flex;
+    width: max-content;
+    gap: 0.375rem;
+    transition: transform var(--tag-back) var(--tag-ease);
+}
+@media (hover: hover) {
+    .tag-strip {
+        overflow-x: hidden;
+    }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .group:is(:hover, :focus-visible) .tag-strip[data-overflow] {
+        --tag-fade-l: 24px;
+        --tag-fade-r: 0px;
+        transition-duration: var(--tag-glide);
+        transition-delay: 150ms;
+    }
+    .group:is(:hover, :focus-visible) .tag-strip-track {
+        transform: translateX(var(--tag-shift));
+        transition-duration: var(--tag-glide);
+        transition-delay: 150ms;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tag-strip,
+    .tag-strip-track {
+        transition: none;
+    }
+}
