@@ -45,7 +45,6 @@ const AnnouncementItem = ({
     const [expanded, setExpanded] = useState(false);
     const [pinning, setPinning] = useState(false);
     const pinned = announcement.pinned && !expired;
-    const hasMeta = pinned || !!announcement.ends_at;
 
     useLayoutEffect(() => {
         const el = bodyRef.current;
@@ -53,87 +52,91 @@ const AnnouncementItem = ({
     }, [announcement.content, expanded]);
 
     return (
-        <article className="flex items-start gap-2 rounded-lg bg-layer-2 p-3 shadow-control">
-            <div className="min-w-0 flex-1 pt-2 max-sm:pt-3">
-                {hasMeta && (
-                    <p className="mb-1 flex flex-wrap gap-x-3 text-sm text-typography-2">
-                        {pinned && (
-                            <span>
-                                <i
-                                    aria-hidden="true"
-                                    className="bx bxs-pin mr-1"
-                                />
-                                Pinned
-                            </span>
-                        )}
-                        {announcement.ends_at && (
-                            <span>
-                                {expired ? "Ended" : "Shows until"}{" "}
-                                {toNewYork(announcement.ends_at).format(
-                                    "MMM D, YYYY",
-                                )}
-                            </span>
-                        )}
-                    </p>
-                )}
-                <div
-                    ref={bodyRef}
-                    className={`text-sm ${expanded ? "" : "max-h-24 overflow-hidden"} ${long && !expanded ? "[mask-image:linear-gradient(to_bottom,#000_60%,transparent)]" : ""}`}
-                >
-                    <MarkupDisplayer
-                        className="wrap-break-word"
-                        text={announcement.content}
-                    />
-                </div>
-                {long && (
+        <article className="rounded-lg bg-layer-2 p-3 shadow-control">
+            <div className="flex items-center gap-2">
+                <p className="flex min-w-0 flex-1 flex-wrap gap-x-3 text-sm text-typography-2">
+                    {pinned && (
+                        <span className="text-typography-1">
+                            <i aria-hidden="true" className="bx bxs-pin mr-1" />
+                            Pinned
+                        </span>
+                    )}
+                    <span>
+                        Posted{" "}
+                        {toNewYork(announcement.created_at).format("MMM D")}
+                    </span>
+                    {announcement.ends_at && (
+                        <span>
+                            {expired ? "Ended" : "Until"}{" "}
+                            {toNewYork(announcement.ends_at).format("MMM D")}
+                        </span>
+                    )}
+                </p>
+                <div className="-my-1 -mr-1 flex shrink-0">
                     <button
                         type="button"
-                        aria-expanded={expanded}
-                        className="mt-1 cursor-pointer rounded-sm text-sm text-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-typography-1"
-                        onClick={() => setExpanded((v) => !v)}
+                        aria-label="Edit"
+                        title="Edit"
+                        className={ICON_BUTTON}
+                        onClick={onEdit}
                     >
-                        {expanded ? "Show less" : "Show all"}
+                        <i
+                            aria-hidden="true"
+                            className="bx bx-pencil text-lg"
+                        />
                     </button>
-                )}
+                    {onTogglePin && (
+                        <button
+                            type="button"
+                            aria-label={
+                                announcement.pinned ? "Unpin" : "Pin to top"
+                            }
+                            title={announcement.pinned ? "Unpin" : "Pin to top"}
+                            aria-pressed={announcement.pinned}
+                            disabled={pinning}
+                            className={ICON_BUTTON}
+                            onClick={async () => {
+                                setPinning(true);
+                                await onTogglePin();
+                                setPinning(false);
+                            }}
+                        >
+                            <i
+                                aria-hidden="true"
+                                className={`bx ${announcement.pinned ? "bxs-pin text-typography-1" : "bx-pin"} text-lg`}
+                            />
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        aria-label="Delete"
+                        title="Delete"
+                        className={`${ICON_BUTTON} text-red`}
+                        onClick={onDelete}
+                    >
+                        <i aria-hidden="true" className="bx bx-trash text-lg" />
+                    </button>
+                </div>
             </div>
-            <button
-                type="button"
-                aria-label="Edit"
-                title="Edit"
-                className={ICON_BUTTON}
-                onClick={onEdit}
+            <div
+                ref={bodyRef}
+                className={`mt-1 text-sm ${expanded ? "" : "max-h-24 overflow-hidden"} ${long && !expanded ? "[mask-image:linear-gradient(to_bottom,#000_60%,transparent)]" : ""}`}
             >
-                <i aria-hidden="true" className="bx bx-pencil text-lg" />
-            </button>
-            {onTogglePin && (
+                <MarkupDisplayer
+                    className="wrap-break-word"
+                    text={announcement.content}
+                />
+            </div>
+            {long && (
                 <button
                     type="button"
-                    aria-label={announcement.pinned ? "Unpin" : "Pin to top"}
-                    title={announcement.pinned ? "Unpin" : "Pin to top"}
-                    aria-pressed={announcement.pinned}
-                    disabled={pinning}
-                    className={ICON_BUTTON}
-                    onClick={async () => {
-                        setPinning(true);
-                        await onTogglePin();
-                        setPinning(false);
-                    }}
+                    aria-expanded={expanded}
+                    className="mt-1 cursor-pointer rounded-sm text-sm text-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-typography-1"
+                    onClick={() => setExpanded((v) => !v)}
                 >
-                    <i
-                        aria-hidden="true"
-                        className={`bx ${announcement.pinned ? "bxs-pin text-typography-1" : "bx-pin"} text-lg`}
-                    />
+                    {expanded ? "Show less" : "Show all"}
                 </button>
             )}
-            <button
-                type="button"
-                aria-label="Delete"
-                title="Delete"
-                className={`${ICON_BUTTON} text-red`}
-                onClick={onDelete}
-            >
-                <i aria-hidden="true" className="bx bx-trash text-lg" />
-            </button>
         </article>
     );
 };
