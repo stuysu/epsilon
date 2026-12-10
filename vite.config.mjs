@@ -12,6 +12,24 @@ const VENDOR_CHUNKS = [
     ["radix", /node_modules\/(@radix-ui|radix-ui)\//],
 ];
 
+// Cloudflare Web Analytics, only in builds so local dev doesn't report
+const cloudflareAnalytics = {
+    name: "cloudflare-analytics",
+    apply: "build",
+    transformIndexHtml: () => [
+        {
+            tag: "script",
+            attrs: {
+                defer: true,
+                src: "https://static.cloudflareinsights.com/beacon.min.js",
+                "data-cf-beacon":
+                    '{"token": "1f8c6858cf5144dba7509b8e43a8314f"}',
+            },
+            injectTo: "body",
+        },
+    ],
+};
+
 export default defineConfig(({ command, mode, isPreview }) => {
     const env = loadEnv(mode, process.cwd(), "REACT_APP_");
 
@@ -36,7 +54,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
     }
 
     return {
-        plugins: [react(), tailwindcss()],
+        plugins: [react(), tailwindcss(), cloudflareAnalytics],
         // the editor breaks if a second copy of Lexical is bundled
         resolve: { dedupe: ["lexical", "@lexical/list"] },
         envPrefix: "REACT_APP_",
