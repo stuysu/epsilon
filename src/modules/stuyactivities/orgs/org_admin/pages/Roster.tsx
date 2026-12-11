@@ -222,7 +222,7 @@ const Roster = ({ readOnly = false }: { readOnly?: boolean }) => {
 
         if (error) {
             enqueueSnackbar(
-                "Failed to update whether this Activity is public.",
+                "Failed to update whether this Club is public.",
                 {
                     variant: "error",
                 },
@@ -239,7 +239,7 @@ const Roster = ({ readOnly = false }: { readOnly?: boolean }) => {
         }
         setJoinableState((prev) => !prev);
         enqueueSnackbar(
-            `Activity is now ${!joinableState ? "public" : "private"}.`,
+            `Club is now ${!joinableState ? "public" : "private"}.`,
             { variant: "success" },
         );
         setToggling(false);
@@ -273,8 +273,8 @@ const Roster = ({ readOnly = false }: { readOnly?: boolean }) => {
                                     }
                                 />
                                 {joinableState
-                                    ? "Public Activity"
-                                    : "Private Activity"}
+                                    ? "Public Club"
+                                    : "Private Club"}
                             </AsyncButton>
                             <AsyncButton onClick={() => setInviteOpen(true)}>
                                 <i
@@ -320,13 +320,13 @@ const Roster = ({ readOnly = false }: { readOnly?: boolean }) => {
             <UserDialog
                 title={
                     joinableState
-                        ? "Make Activity Private?"
-                        : "Make Activity Public?"
+                        ? "Make Club Private?"
+                        : "Make Club Public?"
                 }
                 description={
                     joinableState
-                        ? "This Activity is currently public. Are you sure you want to make it private? Members may no longer request to join this Activity."
-                        : "This Activity is currently private. Are you sure you want to make it public? Anyone will be able to send join requests."
+                        ? "This Club is currently public. Are you sure you want to make it private? Members may no longer request to join this Club."
+                        : "This Club is currently private. Are you sure you want to make it public? Anyone will be able to send join requests."
                 }
                 imageSrc={`${PUBLIC_URL}/symbols/warning.png`}
                 open={confirmingVisibility}

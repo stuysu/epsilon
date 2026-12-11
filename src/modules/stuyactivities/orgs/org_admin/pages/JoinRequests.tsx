@@ -188,7 +188,7 @@ const JoinRequests = () => {
                 </h1>
                 <p>
                     Review requests from students who want to join your
-                    Activity. Approving a request adds them to your roster.
+                    Club. Approving a request adds them to your roster.
                 </p>
             </div>
 
@@ -317,7 +317,7 @@ const JoinRequests = () => {
                     title="No Join Requests"
                     iconColor="text-red"
                     icon="bx-user-x"
-                    description="When people request to join your Activity, you'll see them here."
+                    description="When people request to join your Club, you'll see them here."
                 ></ContentUnavailable>
             )}
         </div>

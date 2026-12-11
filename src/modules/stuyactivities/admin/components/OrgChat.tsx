@@ -166,7 +166,7 @@ const OrgChat = ({ organization_id }: { organization_id: number }) => {
         <section className="p-6 relative rounded-3xl shadow-prominent">
             <h4>Messaging</h4>
             <p>
-                Only visible to Activity admins and the Clubs & Pubs Department.
+                Only visible to Club admins and the Clubs & Pubs Department.
             </p>
             <div className={"h-96 overflow-auto relative"} ref={chatBoxRef}>
                 {messages.map((message) => {

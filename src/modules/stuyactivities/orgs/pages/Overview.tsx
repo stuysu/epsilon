@@ -87,7 +87,7 @@ const Overview = () => {
         interactString = "Joining Paused";
         disabled = true;
     } else if (!isInOrg && !organization.joinable) {
-        interactString = "🔒 Private Activity";
+        interactString = "🔒 Private Club";
         disabled = true;
     } else if (!user.signed_in) {
         interactString = "Sign In To Join";
@@ -360,7 +360,7 @@ const Overview = () => {
                     >
                         {isCreator ? (
                             <p className="text-typography-2">
-                                You created this Activity, so you can&apos;t
+                                You created this Club, so you can&apos;t
                                 leave it.
                             </p>
                         ) : (
@@ -432,13 +432,13 @@ const Overview = () => {
                                 organization.state.slice(1).toLowerCase()}
                         </h3>
                         <p className={"text-center"}>
-                            Activity Status
+                            Club Status
                             <button
                                 type="button"
                                 className={
                                     "bx bx-info-circle relative top-px -my-1.5 -mr-1.5 ml-[-2px] p-1.5 cursor-help sm:hover:brightness-200"
                                 }
-                                aria-label="What does Activity Status mean?"
+                                aria-label="What does Club Status mean?"
                                 onClick={() => navigate(`/activities-support`)}
                             ></button>
                         </p>
@@ -515,7 +515,7 @@ const Overview = () => {
 
                 <OverviewList
                     height={"auto"}
-                    title={"Activity Leaders"}
+                    title={"Club Leaders"}
                     glow={"bg-red"}
                 >
                     {!user.signed_in ? (
@@ -675,7 +675,7 @@ const Overview = () => {
                                     </AsyncButton>
                                     <p className="text-sm text-typography-2">
                                         Makes a private link that adds this
-                                        Activity&apos;s meetings to your
+                                        Club&apos;s meetings to your
                                         calendar app.
                                     </p>
                                 </div>
@@ -691,7 +691,7 @@ const Overview = () => {
             {related?.length !== 0 && (
                 <div className={"relative w-full mt-10"}>
                     <h2 className={"mb-2 text-typography-1"}>
-                        Activities Like This
+                        Clubs Like This
                     </h2>
                     <div className={"lg:hidden"}>
                         <Divider />

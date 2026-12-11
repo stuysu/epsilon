@@ -96,7 +96,7 @@ const OrgApproval = ({
                         disabled={buttonsDisabled}
                         isPrimary={true}
                     >
-                        Approve Activity & Publish
+                        Approve Club & Publish
                     </AsyncButton>
                     <AsyncButton
                         onClick={() => setConfirmingReject(true)}
@@ -110,7 +110,7 @@ const OrgApproval = ({
 
             <UserDialog
                 title="Reject this charter?"
-                description={`${org.name || "This Activity"} goes back to its leaders as needing changes. They can fix it and send it back for review. Use Send Message to tell them what to change.`}
+                description={`${org.name || "This Club"} goes back to its leaders as needing changes. They can fix it and send it back for review. Use Send Message to tell them what to change.`}
                 open={confirmingReject}
                 onClose={() => setConfirmingReject(false)}
                 onConfirm={reject}
@@ -129,7 +129,7 @@ const OrgApproval = ({
 
             <div className={"flex flex-col sm:flex-row gap-10"}>
                 <div className={"w-full min-w-0 flex flex-col gap-2"}>
-                    <h4>Activity Name</h4>
+                    <h4>Club Name</h4>
                     <p>{org.name}</p>
                     <Divider />
 
@@ -165,7 +165,7 @@ const OrgApproval = ({
                     </p>
                     <Divider />
 
-                    <h4>Activity Description</h4>
+                    <h4>Club Description</h4>
                     <p className="whitespace-pre-line wrap-anywhere">
                         {org.purpose}
                     </p>
@@ -184,12 +184,12 @@ const OrgApproval = ({
                     <Divider />
 
                     <h4 className={org.is_returning ? "text-yellow" : ""}>
-                        Returning Activity Declaration
+                        Returning Club Declaration
                     </h4>
                     <p className="whitespace-pre-line wrap-anywhere">
                         {org.is_returning
                             ? org?.returning_info || "N/A"
-                            : "Claims to not be a returning Activity."}
+                            : "Claims to not be a returning Club."}
                     </p>
                     <Divider />
 

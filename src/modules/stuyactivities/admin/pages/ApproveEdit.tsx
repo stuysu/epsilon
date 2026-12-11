@@ -109,7 +109,7 @@ const ApproveEdit = () => {
                     icon="bx-check-circle"
                     iconColor="text-green"
                     title="No Edits to Review"
-                    description="There are no pending Activity edits right now."
+                    description="There are no pending Club edits right now."
                 />
             )}
             <div className={"flex mt-8 gap-3 flex-wrap"}>

@@ -401,7 +401,7 @@ const AttendanceOverview = ({ readOnly = false }: { readOnly?: boolean }) => {
                         icon="bx-calendar-x"
                         iconColor="text-yellow"
                         title="No Meetings Yet"
-                        description="This Activity has no meetings yet. Schedule one in the Scheduler, then take its attendance here."
+                        description="This Club has no meetings yet. Schedule one in the Scheduler, then take its attendance here."
                     />
                 ) : (
                     <>

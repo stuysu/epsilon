@@ -311,17 +311,17 @@ const Reserve = () => {
             <div className="my-4">
                 <h2>Force Reservation</h2>
                 <p className={"mb-3"}>
-                    Reserve one or more rooms for an Activity manually.
+                    Reserve one or more rooms for an Club manually.
                 </p>
                 <SearchInput
-                    placeholder="Search Activities..."
+                    placeholder="Search Clubs..."
                     value={searchInput}
                     onChange={(e) => setSearchInput(e)}
                 />
                 {searchInput.length < 3 ? (
-                    <p>Keep typing to find an Activity.</p>
+                    <p>Keep typing to find an Club.</p>
                 ) : filteredOrgs.length > 10 ? (
-                    <p>Too many activities, try a more specific query.</p>
+                    <p>Too many clubs, try a more specific query.</p>
                 ) : filteredOrgs.length > 0 ? (
                     <div>
                         {filteredOrgs.map((org) => (
@@ -443,7 +443,7 @@ const Reserve = () => {
                                               roomsToReserve.length === 1
                                                   ? "this room"
                                                   : "these rooms"
-                                          } will be cancelled and their Activities will be emailed.`
+                                          } will be cancelled and their Clubs will be emailed.`
                                         : "No existing meetings in these rooms will be cancelled."}
                                 </p>
                                 <div className="flex gap-2 mt-3">

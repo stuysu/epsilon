@@ -112,7 +112,7 @@ const MyMeetingAttendance = () => {
                 icon="bx-calendar-x"
                 iconColor="text-yellow"
                 title="Meeting Not Found"
-                description="This meeting doesn't exist or belongs to another Activity."
+                description="This meeting doesn't exist or belongs to another Club."
                 action={
                     <BackLink
                         to={`/${orgUrl}/attendance`}
@@ -215,8 +215,8 @@ const MyMeetingAttendance = () => {
                     {membership
                         ? "Your request to join is still pending. You can mark attendance once it's approved."
                         : organization.joinable
-                          ? "Join this activity to mark your attendance at its meetings."
-                          : "This activity is private. Ask a leader to add you."}
+                          ? "Join this club to mark your attendance at its meetings."
+                          : "This club is private. Ask a leader to add you."}
                 </p>
                 {!membership && organization.joinable && (
                     <AsyncButton

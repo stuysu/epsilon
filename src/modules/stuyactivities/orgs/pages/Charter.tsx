@@ -21,7 +21,7 @@ const Charter = () => {
             <h1 className="sr-only">Charter</h1>
             <h3 className={"font-['instrument-serif'] text-beige"}>
                 <i className={"bx bx-info-circle relative top-0.5 mr-2"}></i>
-                What is this Activity?
+                What is this Club?
             </h3>
             <p className="whitespace-pre-line wrap-break-word">
                 {organization.purpose || "None"}
@@ -30,7 +30,7 @@ const Charter = () => {
 
             <h3 className={"font-['instrument-serif'] text-beige"}>
                 <i className={"bx bx-time relative top-0.5 mr-2"}></i>On what
-                days does this Activity meet?
+                days does this Club meet?
             </h3>
             <p>{formatDays(organization.meeting_days || []) || "None"}</p>
             <Divider />
@@ -55,7 +55,7 @@ const Charter = () => {
 
             <h3 className={"font-['instrument-serif'] text-beige"}>
                 <i className={"bx bx-shield relative top-0.5 mr-2"}></i>How does
-                this Activity appoint leaders?
+                this Club appoint leaders?
             </h3>
             <p className="whitespace-pre-line wrap-break-word">
                 {organization.appointment_procedures || "None"}
@@ -64,7 +64,7 @@ const Charter = () => {
 
             <h3 className={"font-['instrument-serif'] text-beige"}>
                 <i className={"bx bx-star relative top-0.5 mr-2"}></i>What makes
-                this Activity unique?
+                this Club unique?
             </h3>
             <p className="whitespace-pre-line wrap-break-word">
                 {organization.uniqueness || "None"}

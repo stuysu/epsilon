@@ -99,8 +99,8 @@ const ApprovePending = () => {
                 <ContentUnavailable
                     icon="bx-check-circle"
                     iconColor="text-green"
-                    title="No Pending Activities"
-                    description="There are no new Activities waiting for approval."
+                    title="No Pending Clubs"
+                    description="There are no new Clubs waiting for approval."
                 />
             )}
             <div className={"flex mt-8 gap-3 flex-wrap"}>

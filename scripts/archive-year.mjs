@@ -108,10 +108,10 @@ const addYear = () => {
     const archives = JSON.parse(readFileSync(ARCHIVES, "utf8"));
     if (archives.some((a) => a.year === year))
         fail(`${year} is already in archives.json; edit it there instead.`);
-    archives.unshift({ year, url: sheet, activities: count });
+    archives.unshift({ year, url: sheet, clubs: count });
     archives.sort((a, b) => b.year.localeCompare(a.year));
     writeFileSync(ARCHIVES, JSON.stringify(archives, null, 4) + "\n");
-    console.log(`Added ${year} (${count} Activities) to archives.json.`);
+    console.log(`Added ${year} (${count} Clubs) to archives.json.`);
 };
 
 if (command === "export") await exportYear();

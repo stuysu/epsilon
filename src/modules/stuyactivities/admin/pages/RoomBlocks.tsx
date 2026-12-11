@@ -319,7 +319,7 @@ const RoomBlocks = () => {
         );
         if (result.unemailed.length) {
             enqueueSnackbar(
-                `Couldn't email ${result.unemailed.length === 1 ? "1 Activity" : `${result.unemailed.length} Activities`} about the cancellations. Contact ${SUPPORT_EMAIL}.`,
+                `Couldn't email ${result.unemailed.length === 1 ? "1 Club" : `${result.unemailed.length} Clubs`} about the cancellations. Contact ${SUPPORT_EMAIL}.`,
                 { variant: "error" },
             );
         }
@@ -375,7 +375,7 @@ const RoomBlocks = () => {
             <hr className="border-divider" />
             <p className="my-4">
                 Block rooms for a whole day. Meetings in those rooms that day
-                are cancelled and their Activities are emailed.
+                are cancelled and their Clubs are emailed.
             </p>
 
             <div className="flex flex-col lg:flex-row gap-6 items-start">
@@ -529,7 +529,7 @@ const RoomBlocks = () => {
                                         </p>
                                         <p className="mt-1">
                                             {confirming.meetings.length
-                                                ? `${plural(confirming.meetings.length, "meeting")} will be cancelled and their Activities will be emailed:`
+                                                ? `${plural(confirming.meetings.length, "meeting")} will be cancelled and their Clubs will be emailed:`
                                                 : "No meetings will be cancelled."}
                                         </p>
                                         {confirming.meetings.length > 0 && (

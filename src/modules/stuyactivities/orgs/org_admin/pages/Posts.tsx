@@ -22,7 +22,7 @@ const Posts = () => {
                 icon="bx-message-alt-x"
                 iconColor="text-red"
                 title="Cannot Create Posts"
-                description="This Activity does not yet meet the requirements to post updates."
+                description="This Club does not yet meet the requirements to post updates."
             />
         );
 
@@ -89,7 +89,7 @@ const Posts = () => {
                         </button>
                     </h2>
                     <p className="text-typography-2">
-                        Only this Activity's leaders and the Clubs & Pubs
+                        Only this Club's leaders and the Clubs & Pubs
                         Department can see these.
                     </p>
                     <div

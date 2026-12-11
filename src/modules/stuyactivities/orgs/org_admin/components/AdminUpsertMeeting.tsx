@@ -774,7 +774,7 @@ const AdminUpsertMeeting = ({
                             />
                         </span>
                         <span className="text-sm text-black/60 scheme-dark:text-white/70">
-                            I confirm this meeting is virtual. The Activity will
+                            I confirm this meeting is virtual. The Club will
                             not meet in or list a room or location that
                             isn&apos;t virtual, unless otherwise approved by
                             faculty or administration. Doing so will result in a

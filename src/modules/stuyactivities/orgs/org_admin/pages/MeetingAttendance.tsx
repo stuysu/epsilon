@@ -367,7 +367,7 @@ const MeetingAttendance = ({ readOnly = false }: { readOnly?: boolean }) => {
                 icon="bx-calendar-x"
                 iconColor="text-yellow"
                 title="Meeting Not Found"
-                description="This meeting doesn't exist or belongs to another Activity."
+                description="This meeting doesn't exist or belongs to another Club."
                 action={
                     <BackLink
                         to={`/${orgUrl}/admin/attendance`}

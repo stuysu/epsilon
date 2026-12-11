@@ -245,7 +245,7 @@ const ActivityLog = () => {
     return (
         <div className="w-full max-w-4xl p-4 sm:p-12">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                <h1 className="m-0">Activity Log</h1>
+                <h1 className="m-0">Club Log</h1>
                 <div className="grid w-full grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:w-96">
                     <SelectField
                         label="Type"

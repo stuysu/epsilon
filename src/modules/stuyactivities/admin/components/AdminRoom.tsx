@@ -99,7 +99,7 @@ const AdminRoom = ({
         const unemailed = result?.unemailed?.length ?? 0;
         if (unemailed)
             enqueueSnackbar(
-                `Couldn't email ${unemailed === 1 ? "1 Activity" : `${unemailed} Activities`} about the cancellations. Contact ${SUPPORT_EMAIL}.`,
+                `Couldn't email ${unemailed === 1 ? "1 Club" : `${unemailed} Clubs`} about the cancellations. Contact ${SUPPORT_EMAIL}.`,
                 { variant: "error" },
             );
     };
@@ -446,7 +446,7 @@ const AdminRoom = ({
                               upcoming === null
                                   ? "its upcoming meetings"
                                   : `its ${plural(upcoming, "upcoming meeting")}`
-                          } and emails their Activities.`
+                          } and emails their Clubs.`
                 } Past meetings keep their record without a room. This can't be undone.`}
                 imageSrc="/symbols/warning.png"
                 confirmText="Delete Room"
@@ -467,12 +467,12 @@ const AdminRoom = ({
                               changedDays.length === 1
                                   ? "that day"
                                   : "those days"
-                          } and emails their Activities.`
+                          } and emails their Clubs.`
                 } ${
                     !addedAis.length
-                        ? "Meetings of Activities with special access or admin reservations stay."
+                        ? "Meetings of Clubs with special access or admin reservations stay."
                         : removedDays.length
-                          ? "Admin reservations stay, and so do meetings of Activities with special access on the removed days."
+                          ? "Admin reservations stay, and so do meetings of Clubs with special access on the removed days."
                           : "Admin reservations stay."
                 }`}
                 imageSrc="/symbols/warning.png"

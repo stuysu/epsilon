@@ -43,15 +43,15 @@ const SendMessage = () => {
             <AdvisorEmails />
             <Divider />
             <SearchInput
-                placeholder="Search Activities..."
+                placeholder="Search Clubs..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e)}
             />
             {searchInput.length === 0 && orgId ? null : searchInput.length <
               3 ? (
-                <p>Keep typing to find an Activity.</p>
+                <p>Keep typing to find an Club.</p>
             ) : filteredOrgs.length > 10 ? (
-                <p>Too many activities, try a more specific query.</p>
+                <p>Too many clubs, try a more specific query.</p>
             ) : filteredOrgs.length > 0 ? (
                 <div>
                     {filteredOrgs.map((org) => (

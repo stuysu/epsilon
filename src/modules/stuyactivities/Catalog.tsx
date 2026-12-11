@@ -80,7 +80,7 @@ const SkeletonGrid = ({ count }: { count: number }) => (
 const Catalog = () => {
     usePageMeta(
         "StuyActivities Catalog - Epsilon",
-        "Discover and explore student organizations at Stuyvesant High School. Find Activities that match your interests.",
+        "Discover and explore student organizations at Stuyvesant High School. Find Clubs that match your interests.",
     );
 
     const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -417,7 +417,7 @@ const Catalog = () => {
                             icon="bx-error-circle"
                             iconColor="text-red"
                             headingLevel="h2"
-                            title="Activities could not load"
+                            title="Clubs could not load"
                             description={`Check your connection and try again. If this keeps happening, contact ${SUPPORT_EMAIL}.`}
                             action={
                                 <AsyncButton onClick={() => getOrgs(true)}>
@@ -482,7 +482,7 @@ const Catalog = () => {
                         {failed === "more" ? (
                             <div className="flex flex-col items-center gap-3 text-center">
                                 <p role="alert">
-                                    More activities could not load.
+                                    More clubs could not load.
                                 </p>
                                 <AsyncButton onClick={() => getOrgs(false)}>
                                     Try Again

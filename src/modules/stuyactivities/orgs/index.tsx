@@ -214,8 +214,8 @@ const OrgRouter = () => {
     usePageMeta(
         current
             ? current.name
-                ? `${current.name} - Activity on Epsilon`
-                : "Unnamed Activity on Epsilon"
+                ? `${current.name} - Club on Epsilon`
+                : "Unnamed Club on Epsilon"
             : undefined,
         current?.purpose || undefined,
     );
@@ -261,7 +261,7 @@ const OrgRouter = () => {
                 <ContentUnavailable
                     icon="bx-error-circle"
                     iconColor="text-red"
-                    title="This activity could not load"
+                    title="This club could not load"
                     description={`Check your connection and try again. If this keeps happening, contact ${SUPPORT_EMAIL}.`}
                     action={
                         <AsyncButton onClick={refetch}>Try Again</AsyncButton>

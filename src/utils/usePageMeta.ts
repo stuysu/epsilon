@@ -3,7 +3,7 @@ import { useEffect } from "react";
 // what index.html starts with, restored when no page sets its own
 const DEFAULT_TITLE = "Epsilon";
 const DEFAULT_DESCRIPTION =
-    "Epsilon is the everything app for Stuyvesant High School. Find and join Activities, browse the calendar, discover new opportunities, and more.";
+    "Epsilon is the everything app for Stuyvesant High School. Find and join Clubs, browse the calendar, discover new opportunities, and more.";
 
 type Meta = { title?: string; description?: string };
 const mounted: Meta[] = [];

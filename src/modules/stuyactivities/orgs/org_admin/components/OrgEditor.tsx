@@ -1190,7 +1190,7 @@ const OrgEditor = ({
                                         field={field}
                                         label="Tags"
                                         tags={ORG_TAGS}
-                                        description="Select up to 3 tags that best represent your Activity"
+                                        description="Select up to 3 tags that best represent your Club"
                                         required={OrgRequirements.tags.required}
                                         requirements={
                                             OrgRequirements.tags.requirements
@@ -1207,7 +1207,7 @@ const OrgEditor = ({
                                         <FormChipText
                                             field={field}
                                             label="Keywords"
-                                            description="Up to 3 keywords that describe your Activity. They are not publicly visible but help your Activity show up in search results. Create a keyword using <ENTER> or <,>."
+                                            description="Up to 3 keywords that describe your Club. They are not publicly visible but help your Club show up in search results. Create a keyword using <ENTER> or <,>."
                                             required={
                                                 OrgRequirements.keywords
                                                     .required
