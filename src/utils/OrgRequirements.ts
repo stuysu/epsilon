@@ -158,7 +158,7 @@ const OrgRequirements: OrgValidator = {
 
 export default OrgRequirements;
 
-/* the tags an Activity can pick from (up to 3, see the tags requirement above) */
+/* the tags a Club can pick from (up to 3, see the tags requirement above) */
 export const ORG_TAGS = [
     "Arts & Crafts",
     "Academic & Professional",

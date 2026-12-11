@@ -36,7 +36,7 @@ const MemberAttendance = () => {
                 icon="bx-user-x"
                 iconColor="text-yellow"
                 title="Member Not Found"
-                description="This person isn't a member of this Activity."
+                description="This person isn't a member of this Club."
                 action={
                     <BackLink
                         to={`${base}?view=members`}

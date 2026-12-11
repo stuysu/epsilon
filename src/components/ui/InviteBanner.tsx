@@ -13,7 +13,7 @@ const InviteBanner = ({ orgId }: { orgId: number }) => {
 
     const inviter = invite.inviter
         ? `${invite.inviter.first_name} ${invite.inviter.last_name}`
-        : "An Activity leader";
+        : "A Club leader";
 
     return (
         <AlertBanner

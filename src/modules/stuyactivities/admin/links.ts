@@ -15,7 +15,7 @@ export const VALENTINES = false;
 export const ALL_LINKS: Link[] = [
     {
         to: "/admin/approve-pending",
-        label: "Pending Orgs",
+        label: "Pending Clubs",
         icon: "bx-carousel",
         permission: "ADMIN",
     },

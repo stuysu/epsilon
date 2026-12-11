@@ -34,7 +34,7 @@ const problemText: Record<
     already_member: "is already a member.",
     no_account: "doesn't have an Epsilon account yet.",
     invalid: "isn't a valid email.",
-    limit_reached: "wasn't invited. Your Activity hit today's invite limit.",
+    limit_reached: "wasn't invited. Your Club hit today's invite limit.",
 };
 
 const splitEmails = (text: string) =>

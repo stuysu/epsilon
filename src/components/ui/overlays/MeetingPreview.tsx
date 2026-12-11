@@ -131,14 +131,14 @@ const MeetingPreview = ({
                                                 >
                                                     <h3 className="text-typography-1">
                                                         {organizationName ||
-                                                            "Untitled Organization"}
+                                                            "Untitled Club"}
                                                     </h3>
                                                 </a>
                                             ) : (
                                                 <span className="no-underline">
                                                     <h3 className="text-typography-1">
                                                         {organizationName ||
-                                                            "Untitled Organization"}
+                                                            "Untitled Club"}
                                                     </h3>
                                                 </span>
                                             )}

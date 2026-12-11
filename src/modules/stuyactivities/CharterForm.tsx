@@ -99,7 +99,7 @@ const urlProblem = async (url: string) => {
 };
 
 const CharterForm = () => {
-    usePageMeta("Charter an Activity - Epsilon");
+    usePageMeta("Charter a Club - Epsilon");
     const [submitting, setSubmitting] = useState<boolean>(false);
 
     const user: UserContextType = useContext(UserContext);
@@ -276,13 +276,13 @@ const CharterForm = () => {
                 message = error;
             }
             if (!message.startsWith("Error"))
-                message = "Error creating organization. " + message;
+                message = "Error creating club. " + message;
             return enqueueSnackbar(message, {
                 variant: "error",
             });
         }
 
-        enqueueSnackbar("Organization created!", { variant: "success" });
+        enqueueSnackbar("Club created!", { variant: "success" });
         /* redirect after creation (with refresh) */
         setSubmitting(true);
     };
@@ -296,8 +296,8 @@ const CharterForm = () => {
             </div>
         );
     return (
-        <LoginGate page={"charter an Activity"}>
-            <h1 className="sr-only">Charter an Activity</h1>
+        <LoginGate page={"charter a Club"}>
+            <h1 className="sr-only">Charter a Club</h1>
 
             <MultiPageForm
                 title=""
@@ -331,7 +331,7 @@ const CharterForm = () => {
                         </p>
                     ))}
                     <p>
-                        We're looking forward to hosting your Activity at
+                        We're looking forward to hosting your Club at
                         Stuyvesant! As you complete the chartering form, be sure
                         to provide thoughtful, detailed responses throughout
                         your application.
@@ -341,11 +341,11 @@ const CharterForm = () => {
                         weeks for review by the SU Clubs & Pubs Administrators.
                         Charters will be approved as long as they comply with
                         all relevant regulations and provide clear, complete
-                        information. Upon approval, your Activity will appear in
-                        the Epsilon StuyActivities Catalog, and you may begin
-                        adding members. More features, such as scheduling
-                        meetings and creating posts, will be unlocked after the
-                        Activity reaches 10 members.
+                        information. Upon approval, your Club will appear in the
+                        Epsilon StuyActivities Catalog, and you may begin adding
+                        members. More features, such as scheduling meetings and
+                        creating posts, will be unlocked after the Club reaches
+                        10 members.
                         <br />
                         <br />
                         If you have any questions or concerns regarding the
@@ -437,7 +437,7 @@ const CharterForm = () => {
                             field="tags"
                             label="Choose Tags"
                             tags={ORG_TAGS}
-                            description="Select up to 3 tags that best represent your Activity"
+                            description="Select up to 3 tags that best represent your Club"
                             required={OrgRequirements.tags.required}
                             requirements={OrgRequirements.tags.requirements}
                             sx={{
@@ -453,14 +453,14 @@ const CharterForm = () => {
                             label="Keywords"
                             required={OrgRequirements.keywords.required}
                             requirements={OrgRequirements.keywords.requirements}
-                            description={`You are allowed up to 3 keywords that describe your Activity. These will not be publicly visible but will help your Activity show up in search results. Examples of keywords include alternate names or acronyms, such as 'SU' for the Student Union. Create a keyword using <ENTER> or <,>. PLEASE NOTE: You cannot paste a list of keywords, you must type them manually.`}
+                            description={`You are allowed up to 3 keywords that describe your Club. These will not be publicly visible but will help your Club show up in search results. Examples of keywords include alternate names or acronyms, such as 'SU' for the Student Union. Create a keyword using <ENTER> or <,>. PLEASE NOTE: You cannot paste a list of keywords, you must type them manually.`}
                         />
                     </FormSection>
                     <FormSection sx={{ width: "100%", marginTop: "20px" }}>
                         <FormSocialLinks
                             field="socials"
                             label="Socials (optional)"
-                            description="Add your Activity's website and social media. Pick what each link is, and give it a name if you'd like."
+                            description="Add your Club's website and social media. Pick what each link is, and give it a name if you'd like."
                         />
                     </FormSection>
                     <FormSection sx={{ width: "100%", marginTop: "20px" }}>
@@ -537,7 +537,7 @@ const CharterForm = () => {
                         required={OrgRequirements.meeting_schedule.required}
                         sx={multilineStyle}
                         rows={4}
-                        description="What is your Activity’s meeting schedule? Are there periods of time where your club will pause meetings?"
+                        description="What is your Club’s meeting schedule? Are there periods of time where your club will pause meetings?"
                     />
                     <FormSection
                         sx={{ marginTop: "20px", marginBottom: "20px" }}

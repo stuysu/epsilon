@@ -30,7 +30,7 @@ export const OPPORTUNITY_SUBMISSION_URL = "https://forms.gle/FnXCKhnEmKHepwqU7";
 export const topNavItems = [
     { label: "Home", path: "/", icon: "bx bx-home-alt", external: false },
     {
-        label: "Activities",
+        label: "Clubs",
         path: "/stuyactivities",
         icon: "bx bx-group",
         external: false,
