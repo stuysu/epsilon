@@ -43,7 +43,7 @@ const Audit = () => {
                                     end_time={meeting.end_time || ""}
                                     room_name={meeting.rooms?.name || "Virtual"}
                                     advisor={meeting.advisor}
-                                    org_name={organization.name || "No Org"}
+                                    org_name={organization.name || "No Club"}
                                     org_picture={
                                         organization.picture || undefined
                                     }

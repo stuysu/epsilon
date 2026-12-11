@@ -65,7 +65,7 @@ const ApprovePending = () => {
 
             if (error || !data) {
                 return enqueueSnackbar(
-                    `Failed to fetch pending organizations. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Failed to fetch pending clubs. Contact ${SUPPORT_EMAIL} for support.`,
                     { variant: "error" },
                 );
             }
@@ -93,7 +93,7 @@ const ApprovePending = () => {
 
     return (
         <div className={"w-full p-4 sm:p-12"}>
-            <h1>Pending Organizations</h1>
+            <h1>Pending Clubs</h1>
             <Divider />
             {loaded && pendingOrgs.length === 0 && (
                 <ContentUnavailable

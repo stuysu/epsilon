@@ -80,7 +80,7 @@ const SkeletonGrid = ({ count }: { count: number }) => (
 const Catalog = () => {
     usePageMeta(
         "StuyActivities Catalog - Epsilon",
-        "Discover and explore student organizations at Stuyvesant High School. Find Clubs that match your interests.",
+        "Discover and explore clubs at Stuyvesant High School and find ones that match your interests.",
     );
 
     const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -481,9 +481,7 @@ const Catalog = () => {
                     >
                         {failed === "more" ? (
                             <div className="flex flex-col items-center gap-3 text-center">
-                                <p role="alert">
-                                    More clubs could not load.
-                                </p>
+                                <p role="alert">More clubs could not load.</p>
                                 <AsyncButton onClick={() => getOrgs(false)}>
                                     Try Again
                                 </AsyncButton>
@@ -514,7 +512,7 @@ const Catalog = () => {
                             ) : (
                                 <h3 className={"text-center pt-8 opacity-70"}>
                                     {approvedOrgs.length}{" "}
-                                    {`Organization${approvedOrgs.length > 1 ? "s" : ""} Found`}
+                                    {`Club${approvedOrgs.length > 1 ? "s" : ""} Found`}
                                 </h3>
                             )}
                         </div>

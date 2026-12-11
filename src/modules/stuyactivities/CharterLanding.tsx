@@ -134,8 +134,8 @@ const CharterLanding = () => {
                             <p>
                                 Prior to initiating the chartering process, you
                                 must review the Clubs & Pubs Regulations. These
-                                regulations are binding upon all clubs and
-                                must be adhered to without exception. It is your
+                                regulations are binding upon all clubs and must
+                                be adhered to without exception. It is your
                                 responsibility to offer comprehensive and
                                 truthful responses.
                                 <br />
@@ -252,10 +252,10 @@ const CharterLanding = () => {
                                 need to be addressed before your charter can
                                 proceed. Assuming all criteria are met, the SU
                                 Administration will grant approval for your
-                                Club. Once approved, your Club will be
-                                listed in the Epsilon StuyActivities Catalog, at
-                                which point you may begin the process of
-                                enrolling members and scheduling meetings.
+                                Club. Once approved, your Club will be listed in
+                                the Epsilon StuyActivities Catalog, at which
+                                point you may begin the process of enrolling
+                                members and scheduling meetings.
                             </p>
                         </div>
                         <div

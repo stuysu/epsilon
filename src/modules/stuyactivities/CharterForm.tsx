@@ -276,13 +276,13 @@ const CharterForm = () => {
                 message = error;
             }
             if (!message.startsWith("Error"))
-                message = "Error creating organization. " + message;
+                message = "Error creating club. " + message;
             return enqueueSnackbar(message, {
                 variant: "error",
             });
         }
 
-        enqueueSnackbar("Organization created!", { variant: "success" });
+        enqueueSnackbar("Club created!", { variant: "success" });
         /* redirect after creation (with refresh) */
         setSubmitting(true);
     };
@@ -341,11 +341,11 @@ const CharterForm = () => {
                         weeks for review by the SU Clubs & Pubs Administrators.
                         Charters will be approved as long as they comply with
                         all relevant regulations and provide clear, complete
-                        information. Upon approval, your Club will appear in
-                        the Epsilon StuyActivities Catalog, and you may begin
-                        adding members. More features, such as scheduling
-                        meetings and creating posts, will be unlocked after the
-                        Club reaches 10 members.
+                        information. Upon approval, your Club will appear in the
+                        Epsilon StuyActivities Catalog, and you may begin adding
+                        members. More features, such as scheduling meetings and
+                        creating posts, will be unlocked after the Club reaches
+                        10 members.
                         <br />
                         <br />
                         If you have any questions or concerns regarding the

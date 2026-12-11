@@ -89,8 +89,8 @@ const Posts = () => {
                         </button>
                     </h2>
                     <p className="text-typography-2">
-                        Only this Club's leaders and the Clubs & Pubs
-                        Department can see these.
+                        Only this Club's leaders and the Clubs & Pubs Department
+                        can see these.
                     </p>
                     <div
                         id="archived-posts-list"

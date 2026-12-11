@@ -39,7 +39,7 @@ const OrgApproval = ({
             setButtonsDisabled(false);
             enqueueSnackbar(
                 (await functionErrorText(error)) ||
-                    `Error approving organization. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Error approving club. Contact ${SUPPORT_EMAIL} for support.`,
                 { variant: "error" },
             );
             /* someone else already approved or rejected it: refresh the list */
@@ -49,7 +49,7 @@ const OrgApproval = ({
             return;
         }
 
-        enqueueSnackbar("Organization approved!", { variant: "success" });
+        enqueueSnackbar("Club approved!", { variant: "success" });
         setButtonsDisabled(false);
         onDecision();
     };
@@ -64,7 +64,7 @@ const OrgApproval = ({
             setButtonsDisabled(false);
             enqueueSnackbar(
                 (await functionErrorText(error)) ||
-                    `Error rejecting organization. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Error rejecting club. Contact ${SUPPORT_EMAIL} for support.`,
                 { variant: "error" },
             );
             /* someone else already approved or rejected it: refresh the list */

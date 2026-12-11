@@ -590,16 +590,13 @@ const OrgEditor = ({
                     .delete()
                     .eq("organization_id", organization.id);
                 if (deleteError) {
-                    enqueueSnackbar(
-                        "Error removing redundant organization edit.",
-                        { variant: "error" },
-                    );
+                    enqueueSnackbar("Error removing redundant club edit.", {
+                        variant: "error",
+                    });
                 }
 
                 enqueueSnackbar(
-                    saved
-                        ? "Changes saved!"
-                        : "Removed redundant organization edit!",
+                    saved ? "Changes saved!" : "Removed redundant club edit!",
                     { variant: "success" },
                 );
             } else if (saved) {
@@ -702,7 +699,7 @@ const OrgEditor = ({
                 return;
             }
             return enqueueSnackbar(
-                `Error editing organization. Contact ${SUPPORT_EMAIL} for support.`,
+                `Error editing club. Contact ${SUPPORT_EMAIL} for support.`,
                 { variant: "error" },
             );
         }
@@ -727,7 +724,7 @@ const OrgEditor = ({
 
             enqueueSnackbar(
                 !saved
-                    ? "Organization edit request sent!"
+                    ? "Club edit request sent!"
                     : needsReview
                       ? "Changes saved. The ones that need review were sent to the Student Union."
                       : "Changes saved!",
@@ -749,13 +746,13 @@ const OrgEditor = ({
                 .delete()
                 .eq("organization_id", organization.id);
             if (deleteError) {
-                enqueueSnackbar("Error removing redundant organization edit.", {
+                enqueueSnackbar("Error removing redundant club edit.", {
                     variant: "error",
                 });
                 return;
             }
 
-            enqueueSnackbar("Removed redundant organization edit!", {
+            enqueueSnackbar("Removed redundant club edit!", {
                 variant: "success",
             });
 

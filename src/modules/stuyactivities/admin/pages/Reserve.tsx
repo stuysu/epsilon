@@ -176,10 +176,9 @@ const Reserve = () => {
                 // the server refuses these
                 .not("state", "in", "(PENDING,REJECTED)");
             if (error || !data) {
-                enqueueSnackbar(
-                    "Failed to load organizations. Contact support.",
-                    { variant: "error" },
-                );
+                enqueueSnackbar("Failed to load clubs. Contact support.", {
+                    variant: "error",
+                });
                 return;
             }
             setAllOrgs(data);
@@ -311,7 +310,7 @@ const Reserve = () => {
             <div className="my-4">
                 <h2>Force Reservation</h2>
                 <p className={"mb-3"}>
-                    Reserve one or more rooms for an Club manually.
+                    Reserve one or more rooms for a Club manually.
                 </p>
                 <SearchInput
                     placeholder="Search Clubs..."
@@ -319,7 +318,7 @@ const Reserve = () => {
                     onChange={(e) => setSearchInput(e)}
                 />
                 {searchInput.length < 3 ? (
-                    <p>Keep typing to find an Club.</p>
+                    <p>Keep typing to find a Club.</p>
                 ) : filteredOrgs.length > 10 ? (
                     <p>Too many clubs, try a more specific query.</p>
                 ) : filteredOrgs.length > 0 ? (

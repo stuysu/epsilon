@@ -28,7 +28,7 @@ const Strikes = () => {
                 .select("*");
             if (error || !data) {
                 enqueueSnackbar(
-                    `Failed to load organizations. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Failed to load clubs. Contact ${SUPPORT_EMAIL} for support.`,
                     { variant: "error" },
                 );
                 return;
@@ -149,7 +149,7 @@ const Strikes = () => {
                 onChange={(e) => setSearchInput(e)}
             />
             {searchInput.length < 3 ? (
-                <p>Keep typing to find an Club.</p>
+                <p>Keep typing to find a Club.</p>
             ) : filteredOrgs.length > 10 ? (
                 <p>Too many clubs, try a more specific query.</p>
             ) : filteredOrgs.length > 0 ? (

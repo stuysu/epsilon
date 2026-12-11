@@ -120,7 +120,7 @@ const Overview = () => {
 
                 if (orgError || !orgData) {
                     enqueueSnackbar(
-                        "Unable to verify organization joinability.",
+                        "Unable to verify whether this club can be joined.",
                         {
                             variant: "error",
                         },
@@ -148,7 +148,7 @@ const Overview = () => {
                 );
 
                 if (error || !data) {
-                    enqueueSnackbar("Unable to join organization.", {
+                    enqueueSnackbar("Unable to join club.", {
                         variant: "error",
                     });
                     return;
@@ -197,7 +197,7 @@ const Overview = () => {
             .select("id");
 
         if (error || !removed?.length) {
-            enqueueSnackbar("Unable to leave organization.", {
+            enqueueSnackbar("Unable to leave club.", {
                 variant: "error",
             });
             return;
@@ -211,9 +211,7 @@ const Overview = () => {
             });
         }
         enqueueSnackbar(
-            membership?.active
-                ? "Left organization!"
-                : "Join request cancelled.",
+            membership?.active ? "Left club!" : "Join request cancelled.",
             { variant: "success" },
         );
     };
@@ -225,7 +223,7 @@ const Overview = () => {
     if (organization.id === -1) {
         return (
             <div>
-                <h1>That organization doesn't exist!</h1>
+                <h1>That club doesn't exist!</h1>
             </div>
         );
     }
@@ -300,7 +298,7 @@ const Overview = () => {
                             zIndex: 1,
                             color: "#cdcdcd",
                         }}
-                        alt={`organization ${organization.name}`}
+                        alt={`club ${organization.name}`}
                     >
                         <div
                             className={
@@ -360,8 +358,8 @@ const Overview = () => {
                     >
                         {isCreator ? (
                             <p className="text-typography-2">
-                                You created this Club, so you can&apos;t
-                                leave it.
+                                You created this Club, so you can&apos;t leave
+                                it.
                             </p>
                         ) : (
                             <AsyncButton
@@ -384,7 +382,7 @@ const Overview = () => {
                             </AsyncButton>
                         )}
                         <UserDialog
-                            title="Leave Organization?"
+                            title="Leave Club?"
                             imageSrc={`${PUBLIC_URL}/symbols/warning.png`}
                             description={`Are you sure you want to leave (or cancel your join request to) this organization? You will have to request to join again.`}
                             onConfirm={handleUserLeave}
@@ -675,8 +673,8 @@ const Overview = () => {
                                     </AsyncButton>
                                     <p className="text-sm text-typography-2">
                                         Makes a private link that adds this
-                                        Club&apos;s meetings to your
-                                        calendar app.
+                                        Club&apos;s meetings to your calendar
+                                        app.
                                     </p>
                                 </div>
                             )}

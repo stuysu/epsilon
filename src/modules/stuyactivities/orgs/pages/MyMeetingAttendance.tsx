@@ -188,7 +188,7 @@ const MyMeetingAttendance = () => {
             { body: { organization_id: organization.id } },
         );
         if (error || !data) {
-            enqueueSnackbar("Unable to join organization.", {
+            enqueueSnackbar("Unable to join club.", {
                 variant: "error",
             });
             return;

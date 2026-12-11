@@ -19,10 +19,9 @@ const SendMessage = () => {
                 .from("organizations")
                 .select("*");
             if (error || !data) {
-                enqueueSnackbar(
-                    "Failed to load organizations. Contact support.",
-                    { variant: "error" },
-                );
+                enqueueSnackbar("Failed to load clubs. Contact support.", {
+                    variant: "error",
+                });
                 return;
             }
             setAllOrgs(data);
@@ -49,7 +48,7 @@ const SendMessage = () => {
             />
             {searchInput.length === 0 && orgId ? null : searchInput.length <
               3 ? (
-                <p>Keep typing to find an Club.</p>
+                <p>Keep typing to find a Club.</p>
             ) : filteredOrgs.length > 10 ? (
                 <p>Too many clubs, try a more specific query.</p>
             ) : filteredOrgs.length > 0 ? (

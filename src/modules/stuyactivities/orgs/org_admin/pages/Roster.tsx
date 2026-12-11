@@ -221,12 +221,9 @@ const Roster = ({ readOnly = false }: { readOnly?: boolean }) => {
         });
 
         if (error) {
-            enqueueSnackbar(
-                "Failed to update whether this Club is public.",
-                {
-                    variant: "error",
-                },
-            );
+            enqueueSnackbar("Failed to update whether this Club is public.", {
+                variant: "error",
+            });
             setToggling(false);
             return;
         }
@@ -272,9 +269,7 @@ const Roster = ({ readOnly = false }: { readOnly?: boolean }) => {
                                         (joinableState ? "bx-globe" : "bx-lock")
                                     }
                                 />
-                                {joinableState
-                                    ? "Public Club"
-                                    : "Private Club"}
+                                {joinableState ? "Public Club" : "Private Club"}
                             </AsyncButton>
                             <AsyncButton onClick={() => setInviteOpen(true)}>
                                 <i
@@ -319,9 +314,7 @@ const Roster = ({ readOnly = false }: { readOnly?: boolean }) => {
 
             <UserDialog
                 title={
-                    joinableState
-                        ? "Make Club Private?"
-                        : "Make Club Public?"
+                    joinableState ? "Make Club Private?" : "Make Club Public?"
                 }
                 description={
                     joinableState

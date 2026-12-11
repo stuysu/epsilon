@@ -197,7 +197,7 @@ const OrgRouter = () => {
             }
             const { data, error } = await query;
             if (error) {
-                enqueueSnackbar("Error fetching organization.", {
+                enqueueSnackbar("Error fetching club.", {
                     variant: "error",
                 });
                 throw error;

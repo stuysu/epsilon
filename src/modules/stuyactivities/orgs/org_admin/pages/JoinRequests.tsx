@@ -187,8 +187,8 @@ const JoinRequests = () => {
                     <span className={"whitespace-nowrap"}>/Join Requests</span>
                 </h1>
                 <p>
-                    Review requests from students who want to join your
-                    Club. Approving a request adds them to your roster.
+                    Review requests from students who want to join your Club.
+                    Approving a request adds them to your roster.
                 </p>
             </div>
 
