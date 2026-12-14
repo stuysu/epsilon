@@ -485,6 +485,7 @@ const AdminUpsertMeeting = ({
     ]);
 
     useEffect(() => {
+        let stale = false;
         const checkAdvisorNeeded = async () => {
             if (!roomId || isCoHost) {
                 setAdvisorNeeded(false);
@@ -497,6 +498,7 @@ const AdminUpsertMeeting = ({
                 .eq("id", roomId)
                 .single();
 
+            if (stale) return;
             if (error || !data) {
                 return enqueueSnackbar("Error checking room floor.", {
                     variant: "error",
@@ -507,6 +509,9 @@ const AdminUpsertMeeting = ({
         };
 
         checkAdvisorNeeded();
+        return () => {
+            stale = true;
+        };
     }, [roomId, isCoHost, enqueueSnackbar]);
 
     const handleSave = async () => {

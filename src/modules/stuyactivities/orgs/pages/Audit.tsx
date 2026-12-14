@@ -45,6 +45,7 @@ const Audit = () => {
                                     room_name={
                                         meetingRoomName(meeting) || "Virtual"
                                     }
+                                    outside_school={meeting.outside_school}
                                     advisor={meeting.advisor}
                                     org_name={organization.name || "No Club"}
                                     org_picture={

@@ -81,6 +81,7 @@ const Scheduler = () => {
             start_time={meeting.start_time}
             end_time={meeting.end_time}
             room_name={meetingRoomName(meeting)}
+            outside_school={meeting.outside_school}
             org_name={organization.name}
             org_picture={organization.picture || ""}
             advisor={meeting.advisor}
