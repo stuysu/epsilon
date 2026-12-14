@@ -20,6 +20,7 @@ export type IncomingInvite = {
     start_time: string;
     end_time: string;
     advisor: string | null;
+    outside_school?: boolean;
     room: { id: number; name: string } | null;
     host: ShareClub;
     invited_at: string;
@@ -30,6 +31,7 @@ export type OutgoingInvite = {
     title: string;
     start_time: string;
     end_time: string;
+    outside_school?: boolean;
     room: { id: number; name: string } | null;
     club: ShareClub;
     invited_at: string;

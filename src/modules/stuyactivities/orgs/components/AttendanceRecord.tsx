@@ -2,7 +2,12 @@ import pressable from "../../../../utils/pressable";
 import { toNewYork } from "../../../../utils/NewYorkTime";
 import { AttendanceMeeting } from "./useOrgAttendance";
 import { ProgressBar, StatusPill } from "./AttendanceBits";
-import { MeetingChip, meetingTimeLabel, RoomChip } from "./MeetingChips";
+import {
+    MeetingChip,
+    meetingRoomName,
+    meetingTimeLabel,
+    RoomChip,
+} from "./MeetingChips";
 
 type Arrival = "onTime" | "late" | "absent" | "pending";
 
@@ -216,7 +221,7 @@ const RecordItem = ({
                             meeting.end_time,
                         )}
                     />
-                    <RoomChip roomName={meeting.rooms?.name} />
+                    <RoomChip roomName={meetingRoomName(meeting)} />
                 </div>
             </div>
         </li>

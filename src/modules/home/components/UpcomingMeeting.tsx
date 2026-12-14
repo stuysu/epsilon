@@ -14,6 +14,7 @@ const UpcomingMeeting = ({
     org_name,
     org_picture,
     room_name,
+    outside_school,
     advisor,
 }: {
     id: number;
@@ -25,6 +26,7 @@ const UpcomingMeeting = ({
     org_name: string;
     org_picture: string;
     room_name?: string;
+    outside_school?: boolean;
     advisor: string;
     sx?: object;
 }) => {
@@ -83,6 +85,7 @@ const UpcomingMeeting = ({
                 organizationName={org_name}
                 advisor={advisor}
                 roomName={room_name}
+                outsideSchool={outside_school}
                 onClose={() => setOpen(false)}
             />
         </div>

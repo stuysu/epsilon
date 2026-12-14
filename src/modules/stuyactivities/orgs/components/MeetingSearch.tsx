@@ -24,11 +24,13 @@ type SearchableMeeting = {
     description?: string;
     start_time?: string;
     end_time?: string;
+    outside_school?: boolean | null;
     rooms?: { name?: string } | null;
 };
 
+/* outside-of-school meetings are in person */
 const isVirtual = (m: SearchableMeeting) =>
-    !m.rooms?.name || /virtual/i.test(m.rooms.name);
+    !m.outside_school && (!m.rooms?.name || /virtual/i.test(m.rooms.name));
 
 export const arrangeMeetings = <T extends SearchableMeeting>(
     meetings: T[],

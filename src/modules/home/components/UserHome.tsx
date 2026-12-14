@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from "react";
+import { meetingRoomName } from "../../stuyactivities/orgs/components/MeetingChips";
 import UserContext from "../../../contexts/UserContext";
 import OrgBlock from "../../../components/ui/OrgBlock";
 import { useSnackbar } from "notistack";
@@ -36,6 +37,7 @@ type meetingType = {
         picture: string;
         url: string;
     };
+    outside_school?: boolean;
     rooms: {
         name: string;
     };
@@ -91,6 +93,7 @@ const UserHome = () => {
                         picture,
                         url
                     ),
+                    outside_school,
                     rooms (
                         name
                     ),
@@ -369,7 +372,8 @@ const UserHome = () => {
                                         org_picture={
                                             meeting.organizations.picture
                                         }
-                                        room_name={meeting.rooms?.name}
+                                        room_name={meetingRoomName(meeting)}
+                                        outside_school={meeting.outside_school}
                                         advisor={meeting.advisor}
                                     />
                                 ))}

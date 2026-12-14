@@ -57,11 +57,28 @@ export const meetingTimeLabel = (start?: string, end?: string) => {
 export const roomLabel = (roomName?: string) =>
     roomName && !/virtual/i.test(roomName) ? roomName : "Virtual";
 
+export const OUTSIDE_SCHOOL = "Outside of School";
+
+/* outside-of-school meetings have no room, like virtual ones */
+export const meetingRoomName = (meeting: {
+    outside_school?: boolean | null;
+    rooms?: { name?: string | null } | null;
+}) =>
+    meeting.outside_school
+        ? OUTSIDE_SCHOOL
+        : (meeting.rooms?.name ?? undefined);
+
 export const RoomChip = ({ roomName }: { roomName?: string }) => {
     const label = roomLabel(roomName);
     return (
         <MeetingChip
-            icon={label === "Virtual" ? "bx-video" : "bx-door-open"}
+            icon={
+                label === OUTSIDE_SCHOOL
+                    ? "bx-map"
+                    : label === "Virtual"
+                      ? "bx-video"
+                      : "bx-door-open"
+            }
             iconClass="text-typography-2"
             label={label}
             title={label}

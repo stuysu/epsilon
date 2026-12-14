@@ -29,7 +29,8 @@ import { SUPPORT_EMAIL } from "../../../../../config/constants";
 import TagField from "../../../../../components/ui/input/TagField";
 import UserDialog from "../../../../../components/ui/overlays/UserDialog";
 import { useOrgList } from "../../../../../contexts/OrgListContext";
-import MeetingChips from "../../components/MeetingChips";
+import MeetingChips, { OUTSIDE_SCHOOL } from "../../components/MeetingChips";
+import OutsideSchoolNotice from "../../components/OutsideSchoolNotice";
 import {
     MAX_SHARE_CLUBS,
     refreshRoomShares,
@@ -54,6 +55,7 @@ const AdminUpsertMeeting = ({
     title,
     description,
     room_id,
+    outside_school,
     start,
     end,
     open,
@@ -66,6 +68,7 @@ const AdminUpsertMeeting = ({
     title?: string;
     description?: string;
     room_id?: number;
+    outside_school?: boolean;
     start?: string;
     end?: string;
     open: boolean;
@@ -82,6 +85,7 @@ const AdminUpsertMeeting = ({
     const [meetingTitle, setMeetingTitle] = useState(title || "");
     const [meetingDesc, setMeetingDesc] = useState(description || "");
     const [roomId, setRoomId] = useState(room_id);
+    const [outsideSchool, setOutsideSchool] = useState(!!outside_school);
     const [meetingAdvisor, setMeetingAdvisor] = useState(advisor || "");
 
     const [advisorNeeded, setAdvisorNeeded] = useState<boolean>(false);
@@ -102,6 +106,8 @@ const AdminUpsertMeeting = ({
 
     const [virtualConfirmed, setVirtualConfirmed] = useState(false);
     const [virtualTouched, setVirtualTouched] = useState(false);
+    const [outsideConfirmed, setOutsideConfirmed] = useState(false);
+    const [outsideTouched, setOutsideTouched] = useState(false);
     const [notifyMembers, setNotifyMembers] = useState(true);
 
     /* room shares: a co-host meeting follows its host's room and time */
@@ -564,7 +570,16 @@ const AdminUpsertMeeting = ({
             return;
         }
 
-        if (!isCoHost && !roomId && !virtualConfirmed) {
+        if (!isCoHost && outsideSchool && !outsideConfirmed) {
+            setOutsideTouched(true);
+            enqueueSnackbar(
+                "Confirm that the advisor will get approval for this outside-of-school meeting.",
+                { variant: "error" },
+            );
+            return;
+        }
+
+        if (!isCoHost && !roomId && !outsideSchool && !virtualConfirmed) {
             setVirtualTouched(true);
             enqueueSnackbar(
                 "Confirm that this virtual meeting won't be held in person.",
@@ -606,6 +621,7 @@ const AdminUpsertMeeting = ({
                         ? {}
                         : {
                               room_id: roomId || null,
+                              outside_school: outsideSchool,
                               start_time: wallClockToISO(startTime),
                               end_time: wallClockToISO(endTime),
                               advisor: meetingAdvisor.trim(),
@@ -622,6 +638,7 @@ const AdminUpsertMeeting = ({
                     title: meetingTitle.trim(),
                     description: meetingDesc,
                     room_id: roomId || null,
+                    outside_school: outsideSchool,
                     start_time: wallClockToISO(startTime),
                     end_time: wallClockToISO(endTime),
                     advisor: meetingAdvisor.trim(),
@@ -705,7 +722,7 @@ const AdminUpsertMeeting = ({
                 </>
             }
         >
-            <div className="w-full flex flex-nowrap items-center h-[80px]">
+            <div className="w-full flex flex-col gap-3 pt-2 pb-3 sm:flex-row sm:items-center sm:gap-2.5 sm:py-0 sm:h-[80px]">
                 <TextField
                     value={meetingTitle}
                     onChange={(event: ChangeEvent<HTMLInputElement>) =>
@@ -715,26 +732,31 @@ const AdminUpsertMeeting = ({
                     sx={{ width: "100%", height: "60px" }}
                 />
                 {!isCoHost && (
-                    <SelectField
-                        value={!loading ? String(roomId) : ""}
-                        label="Room"
-                        onChange={(next) =>
-                            setRoomId(Number(next) || undefined)
-                        }
-                        options={[
-                            { value: "undefined", label: "Virtual" },
-                            ...availableRooms.map((room) => ({
-                                value: String(room.id),
-                                label: room.name,
-                            })),
-                        ]}
-                        sx={{
-                            width: "30%",
-                            minWidth: "120px",
-                            height: "60px",
-                            marginLeft: "10px",
-                        }}
-                    />
+                    <div className="w-full shrink-0 sm:w-48">
+                        <SelectField
+                            value={
+                                loading
+                                    ? ""
+                                    : outsideSchool
+                                      ? "outside"
+                                      : String(roomId)
+                            }
+                            label="Room"
+                            onChange={(next) => {
+                                setOutsideSchool(next === "outside");
+                                setRoomId(Number(next) || undefined);
+                            }}
+                            options={[
+                                { value: "undefined", label: "Virtual" },
+                                { value: "outside", label: OUTSIDE_SCHOOL },
+                                ...availableRooms.map((room) => ({
+                                    value: String(room.id),
+                                    label: room.name,
+                                })),
+                            ]}
+                            sx={{ width: "100%", height: "60px" }}
+                        />
+                    </div>
                 )}
             </div>
 
@@ -751,8 +773,11 @@ const AdminUpsertMeeting = ({
                             start_time={start}
                             end_time={end}
                             room_name={
-                                allRooms.find((room) => room.id === room_id)
-                                    ?.name
+                                outside_school
+                                    ? OUTSIDE_SCHOOL
+                                    : allRooms.find(
+                                          (room) => room.id === room_id,
+                                      )?.name
                             }
                             align="start"
                         />
@@ -760,7 +785,7 @@ const AdminUpsertMeeting = ({
                 </div>
             )}
 
-            {!isCoHost && !roomId && !loading && (
+            {!isCoHost && !roomId && !outsideSchool && !loading && (
                 <div className="mb-3">
                     <label className="flex cursor-pointer items-start gap-2.5 rounded-lg bg-layer-2 px-3 py-2.5">
                         <span className="mt-0.5 shrink-0">
@@ -786,6 +811,34 @@ const AdminUpsertMeeting = ({
                             className="mx-3.5 mt-[3px] text-[0.75rem] leading-[1.66] text-[#d32f2f] scheme-dark:text-[#f44336]"
                         >
                             Required for virtual meetings.
+                        </p>
+                    )}
+                </div>
+            )}
+
+            {!isCoHost && outsideSchool && !loading && (
+                <div className="mb-3">
+                    <label className="flex cursor-pointer items-start gap-2.5 rounded-lg bg-layer-2 px-3 py-2.5">
+                        <span className="mt-0.5 shrink-0">
+                            <CheckboxInput
+                                checked={outsideConfirmed}
+                                onChange={(checked) => {
+                                    setOutsideConfirmed(checked);
+                                    setOutsideTouched(true);
+                                }}
+                                label="Confirm the advisor will get approval"
+                            />
+                        </span>
+                        <span className="text-sm text-black/60 scheme-dark:text-white/70">
+                            <OutsideSchoolNotice />
+                        </span>
+                    </label>
+                    {outsideTouched && !outsideConfirmed && (
+                        <p
+                            role="alert"
+                            className="mx-3.5 mt-[3px] text-[0.75rem] leading-[1.66] text-[#d32f2f] scheme-dark:text-[#f44336]"
+                        >
+                            Required for meetings outside of school.
                         </p>
                     )}
                 </div>

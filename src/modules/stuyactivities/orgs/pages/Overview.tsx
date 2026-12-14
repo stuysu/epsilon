@@ -1,4 +1,5 @@
 import React, { useContext, useMemo, useState } from "react";
+import { meetingRoomName } from "../components/MeetingChips";
 import OrgContext from "../../../../contexts/OrgContext";
 import { useSnackbar } from "notistack";
 import { useNavigate } from "react-router-dom";
@@ -636,7 +637,8 @@ const Overview = () => {
                                         description={meeting.description}
                                         start_time={meeting.start_time}
                                         end_time={meeting.end_time}
-                                        room_name={meeting.rooms?.name}
+                                        room_name={meetingRoomName(meeting)}
+                                        outside_school={meeting.outside_school}
                                         advisor={meeting.advisor}
                                         shared_with={partners.get(
                                             meeting.id ?? -1,

@@ -30,7 +30,7 @@ export const useOrgAttendance = (orgId?: number, poll = false) => {
         const { data, error } = await supabase
             .from("meetings")
             .select(
-                "id, title, description, start_time, end_time, rooms (name), attendance (user_id, late, left_early)",
+                "id, title, description, start_time, end_time, outside_school, rooms (name), attendance (user_id, late, left_early)",
             )
             .eq("organization_id", orgId)
             .order("start_time", { ascending: false })
