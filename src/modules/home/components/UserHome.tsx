@@ -223,7 +223,7 @@ const UserHome = () => {
                                     className="bx bx-md bx-plus-circle mb-5 text-accent"
                                     aria-hidden="true"
                                 ></i>
-                                <p className="text-accent">Join an Activity!</p>
+                                <p className="text-accent">Join a Club!</p>
                             </Link>
                         </div>
                         <div
@@ -255,7 +255,7 @@ const UserHome = () => {
                             >
                                 {showAllTiles
                                     ? "Show fewer"
-                                    : `Show all ${activeCount} activities`}
+                                    : `Show all ${activeCount} clubs`}
                                 <i
                                     aria-hidden="true"
                                     className={`bx bx-chevron-down text-lg transition-transform ${

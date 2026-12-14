@@ -48,7 +48,7 @@ const ApproveEdit = () => {
 
             if (oerror || !odata) {
                 return enqueueSnackbar(
-                    `Failed to fetch corresponding org data. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Failed to fetch corresponding club data. Contact ${SUPPORT_EMAIL} for support.`,
                     { variant: "error" },
                 );
             }
@@ -58,7 +58,7 @@ const ApproveEdit = () => {
                 if (!meta) {
                     meta = {
                         id: edit.organization_id,
-                        name: `Invalid Organization ID: ${edit.organization_id}`,
+                        name: `Invalid Club ID: ${edit.organization_id}`,
                         picture: "",
                     };
                 }
@@ -109,7 +109,7 @@ const ApproveEdit = () => {
                     icon="bx-check-circle"
                     iconColor="text-green"
                     title="No Edits to Review"
-                    description="There are no pending Activity edits right now."
+                    description="There are no pending Club edits right now."
                 />
             )}
             <div className={"flex mt-8 gap-3 flex-wrap"}>

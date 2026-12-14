@@ -65,7 +65,7 @@ const ApprovePending = () => {
 
             if (error || !data) {
                 return enqueueSnackbar(
-                    `Failed to fetch pending organizations. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Failed to fetch pending clubs. Contact ${SUPPORT_EMAIL} for support.`,
                     { variant: "error" },
                 );
             }
@@ -93,14 +93,14 @@ const ApprovePending = () => {
 
     return (
         <div className={"w-full p-4 sm:p-12"}>
-            <h1>Pending Organizations</h1>
+            <h1>Pending Clubs</h1>
             <Divider />
             {loaded && pendingOrgs.length === 0 && (
                 <ContentUnavailable
                     icon="bx-check-circle"
                     iconColor="text-green"
-                    title="No Pending Activities"
-                    description="There are no new Activities waiting for approval."
+                    title="No Pending Clubs"
+                    description="There are no new Clubs waiting for approval."
                 />
             )}
             <div className={"flex mt-8 gap-3 flex-wrap"}>

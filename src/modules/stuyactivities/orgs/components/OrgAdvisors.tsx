@@ -11,15 +11,15 @@ import { SUPPORT_EMAIL } from "../../../../config/constants";
 
 const addResults: Record<string, string> = {
     already_advisor: "is already an advisor.",
-    already_leader: "is already a leader of this Activity.",
+    already_leader: "is already a leader of this Club.",
     already_invited:
         "was already invited. They'll be added once their Epsilon account is set up.",
     club_not_approved:
-        "doesn't have an Epsilon account yet. Invites open once this Activity is approved.",
+        "doesn't have an Epsilon account yet. Invites open once this Club is approved.",
     invalid_email: "isn't a valid email address.",
     not_faculty: "isn't a faculty account. Only faculty can be advisors.",
     too_many_invites:
-        "can't be invited: this Activity already has 3 open invites. Cancel one first.",
+        "can't be invited: this Club already has 3 open invites. Cancel one first.",
 };
 
 type Invite = { email: string; created_at: string };
@@ -335,7 +335,7 @@ const OrgAdvisors = ({ editable }: { editable: boolean }) => {
 
             <UserDialog
                 title="Remove advisor?"
-                description={`${removing?.users?.first_name ?? ""} ${removing?.users?.last_name ?? ""} will no longer be listed as an advisor of this Activity.`}
+                description={`${removing?.users?.first_name ?? ""} ${removing?.users?.last_name ?? ""} will no longer be listed as an advisor of this Club.`}
                 open={removeOpen}
                 onClose={() => setRemoveOpen(false)}
                 onConfirm={removeAdvisor}

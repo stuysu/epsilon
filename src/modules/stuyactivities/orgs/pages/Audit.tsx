@@ -17,7 +17,7 @@ const Audit = () => {
     if (user.permission !== "ADMIN") return <Navigate to=".." replace />;
 
     return (
-        <LoginGate page="audit this activity">
+        <LoginGate page="audit this club">
             <h1 className="sr-only">Audit</h1>
             <section className={"mt-2"}>
                 <div className={"xl:hidden mb-10 w-full"}>
@@ -43,7 +43,7 @@ const Audit = () => {
                                     end_time={meeting.end_time || ""}
                                     room_name={meeting.rooms?.name || "Virtual"}
                                     advisor={meeting.advisor}
-                                    org_name={organization.name || "No Org"}
+                                    org_name={organization.name || "No Club"}
                                     org_picture={
                                         organization.picture || undefined
                                     }
@@ -56,7 +56,7 @@ const Audit = () => {
                         iconColor="text-yellow"
                         headingLevel="h2"
                         title="No Meeting Records"
-                        description="This Activity has not yet held any meetings. Meeting records and audit results will be displayed here when they become available."
+                        description="This Club has not yet held any meetings. Meeting records and audit results will be displayed here when they become available."
                     />
                 )}
             </section>

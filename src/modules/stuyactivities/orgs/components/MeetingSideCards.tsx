@@ -46,7 +46,7 @@ export const MeetingRequirements = () => {
             title={"Meeting Requirements"}
             icon={"bx-calendar text-blue"}
             subtitle={
-                "All activities are required to hold at least one meeting per month."
+                "All clubs are required to hold at least one meeting per month."
             }
         >
             {rows.map(({ month, held, current }) => (
@@ -85,7 +85,7 @@ export const MeetingRequirements = () => {
                     </div>
                     {!held && !current && (
                         <p className={"mt-1 text-sm text-typography-2"}>
-                            This month, the activity didn&apos;t hold a meeting.
+                            This month, the club didn&apos;t hold a meeting.
                             Repeat offenses may lead to penalties.
                         </p>
                     )}

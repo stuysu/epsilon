@@ -46,7 +46,7 @@ const Archives = () => {
                                     {archive.year} Archives
                                 </h2>
                                 <p className={"text-center"}>
-                                    {archive.activities} Activities
+                                    {archive.activities} Clubs
                                 </p>
                             </div>
                         </a>

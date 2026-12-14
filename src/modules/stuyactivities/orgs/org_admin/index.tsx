@@ -61,7 +61,7 @@ const OrgAdminRouter = () => {
                             icon="bx-no-entry"
                             iconColor="text-red"
                             title="Student Leaders Only"
-                            description="Advisors can manage the roster, meetings, attendance and posts. Messages and charter changes are handled by the Activity's student leaders."
+                            description="Advisors can manage the roster, meetings, attendance and posts. Messages and charter changes are handled by the Club's student leaders."
                         />
                     }
                 />
@@ -128,7 +128,7 @@ const OrgAdminRouter = () => {
                             icon="bx-no-entry"
                             iconColor="text-red"
                             title="Limited Access"
-                            description="You are not an administrator for this Activity. You are a Clubs & Pubs administrator, which gives you read-only access to the roster and attendance, plus messaging. To access global administrator actions, please use the StuyActivities Admin Panel."
+                            description="You are not an administrator for this Club. You are a Clubs & Pubs administrator, which gives you read-only access to the roster and attendance, plus messaging. To access global administrator actions, please use the StuyActivities Admin Panel."
                         />
                     }
                 />
@@ -141,7 +141,7 @@ const OrgAdminRouter = () => {
             icon="bx-no-entry"
             iconColor="text-red"
             title="Restricted Access"
-            description="You are not an administrator for this Activity. Please contact the Activity owner for more details."
+            description="You are not an administrator for this Club. Please contact the Club owner for more details."
         />
     );
 };

@@ -94,17 +94,17 @@ const OrgInspector = () => {
                         title={"Strikes"}
                         icon={"bx-error"}
                         subtitle={
-                            "A combination of 3 strikes will result in the permanent revocation of the Activity’s charter."
+                            "A combination of 3 strikes will result in the permanent revocation of the Club’s charter."
                         }
                     >
                         {!canSeeStrikes ? (
                             <p className={"px-3.5 py-3 bg-layer-2"}>
-                                Only this Activity&apos;s leaders and the Clubs
+                                Only this Club&apos;s leaders and the Clubs
                                 &amp; Pubs department can see its strikes.
                             </p>
                         ) : strikes.length === 0 ? (
                             <p className={"px-3.5 py-3 bg-layer-2"}>
-                                No strikes received. This Activity is in good
+                                No strikes received. This Club is in good
                                 standing.
                             </p>
                         ) : (

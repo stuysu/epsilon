@@ -111,7 +111,7 @@ const addYear = () => {
     archives.unshift({ year, url: sheet, activities: count });
     archives.sort((a, b) => b.year.localeCompare(a.year));
     writeFileSync(ARCHIVES, JSON.stringify(archives, null, 4) + "\n");
-    console.log(`Added ${year} (${count} Activities) to archives.json.`);
+    console.log(`Added ${year} (${count} Clubs) to archives.json.`);
 };
 
 if (command === "export") await exportYear();

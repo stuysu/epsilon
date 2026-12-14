@@ -83,7 +83,7 @@ const Meetings = () => {
                         icon="bx-calendar-x"
                         iconColor="text-blue"
                         title="No Meetings Scheduled"
-                        description="This Activity has not yet scheduled any meetings for the future."
+                        description="This Club has not yet scheduled any meetings for the future."
                     />
                 )}
             </div>

@@ -84,7 +84,7 @@ const OrgEditApproval = ({
             const message = await functionErrorText(error);
             enqueueSnackbar(
                 message ||
-                    `Error updating organization. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Error updating club. Contact ${SUPPORT_EMAIL} for support.`,
                 { variant: "error" },
             );
             /* handled by someone else or changed since: refresh the list */
@@ -94,7 +94,7 @@ const OrgEditApproval = ({
         }
 
         setButtonsDisabled(false);
-        enqueueSnackbar("Organization edit approved!", { variant: "success" });
+        enqueueSnackbar("Club edit approved!", { variant: "success" });
         onApprove();
     };
 
@@ -114,7 +114,7 @@ const OrgEditApproval = ({
             setButtonsDisabled(false);
             enqueueSnackbar(
                 (await functionErrorText(error)) ||
-                    `Error deleting organization edit. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Error deleting club edit. Contact ${SUPPORT_EMAIL} for support.`,
                 { variant: "error" },
             );
             /* already handled by someone else: refresh the list */
@@ -124,7 +124,7 @@ const OrgEditApproval = ({
 
         setButtonsDisabled(false);
         setConfirmingReject(false);
-        enqueueSnackbar("Organization edit rejected.", { variant: "success" });
+        enqueueSnackbar("Club edit rejected.", { variant: "success" });
         onReject();
     };
 

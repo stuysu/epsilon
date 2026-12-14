@@ -28,7 +28,7 @@ const Strikes = () => {
                 .select("*");
             if (error || !data) {
                 enqueueSnackbar(
-                    `Failed to load organizations. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Failed to load clubs. Contact ${SUPPORT_EMAIL} for support.`,
                     { variant: "error" },
                 );
                 return;
@@ -144,14 +144,14 @@ const Strikes = () => {
         <div className={"w-full p-4 sm:p-12 min-h-dvh flex flex-col gap-4"}>
             <h1>Strikes</h1>
             <SearchInput
-                placeholder="Search Activities..."
+                placeholder="Search Clubs..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e)}
             />
             {searchInput.length < 3 ? (
-                <p>Keep typing to find an Activity.</p>
+                <p>Keep typing to find a Club.</p>
             ) : filteredOrgs.length > 10 ? (
-                <p>Too many activities, try a more specific query.</p>
+                <p>Too many clubs, try a more specific query.</p>
             ) : filteredOrgs.length > 0 ? (
                 <div>
                     {filteredOrgs.map((org) => (

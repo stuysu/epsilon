@@ -65,7 +65,7 @@ const Invites = () => {
                         icon="bx-envelope"
                         headingLevel="h2"
                         title="No pending invites"
-                        description="When an Activity's leaders invite you, it will show up here."
+                        description="When a Club's leaders invite you, it will show up here."
                     />
                 ) : (
                     <ItemList height={"auto"}>

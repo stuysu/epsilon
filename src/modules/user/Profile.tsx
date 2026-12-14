@@ -36,9 +36,9 @@ const MEDALS: Medal[] = [
     },
     {
         key: "leader",
-        title: "Activity Leader Exclusive",
+        title: "Club Leader Exclusive",
         description:
-            "Awarded to Activity leaders participating in the Clubs and Pubs Leaders' Union of Business.",
+            "Awarded to Club leaders participating in the Clubs and Pubs Leaders' Union of Business.",
         img: `${PUBLIC_URL}/achievements/leader.png`,
         category: "Exclusive Series",
     },
@@ -54,8 +54,8 @@ const MEDALS: Medal[] = [
         key: "twentythree",
         title: "Big 23",
         description:
-            "Awarded to those who have attended at least 23 Activity meetings in" +
-            " a single school year, joined at least 2 Activities, and signed up for at least 3 Opportunities.",
+            "Awarded to those who have attended at least 23 Club meetings in" +
+            " a single school year, joined at least 2 Clubs, and signed up for at least 3 Opportunities.",
         img: `${PUBLIC_URL}/achievements/23.png`,
         category: "Accolades",
     },
@@ -81,7 +81,7 @@ const MEDALS: Medal[] = [
         key: "amender",
         title: "The Amender",
         description:
-            "Awarded to the administrators of an Activity who made a successful amendment to their Activity's charter.",
+            "Awarded to the administrators of a Club who made a successful amendment to their Club's charter.",
         img: `${PUBLIC_URL}/achievements/editor.png`,
         category: "Participation",
     },
@@ -97,7 +97,7 @@ const MEDALS: Medal[] = [
         key: "connector",
         title: "The Connector",
         description:
-            "Successfully invite 10 users to an Activity through the Send Invite feature. Keep going!",
+            "Successfully invite 10 users to a Club through the Send Invite feature. Keep going!",
         img: `${PUBLIC_URL}/achievements/connector.png`,
         category: "Participation",
     },
@@ -105,7 +105,7 @@ const MEDALS: Medal[] = [
         key: "plug",
         title: "The Plug",
         description:
-            "Successfully invite 30 users to an Activity to achieve 100 total members through the Send Invite feature. That's about a tenth of the grade!",
+            "Successfully invite 30 users to a Club to achieve 100 total members through the Send Invite feature. That's about a tenth of the grade!",
         img: `${PUBLIC_URL}/achievements/plug.png`,
         category: "Participation",
     },

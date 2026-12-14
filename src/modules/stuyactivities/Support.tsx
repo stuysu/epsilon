@@ -125,12 +125,12 @@ const Support = () => {
                     title="Charter Denied"
                     description="My Charter submission was denied and I don’t know what went wrong."
                     content="We may have shared specific details regarding why the submission was denied with you
-                     via the Activity’s Messaging channel on Epsilon. Please review it carefully and determine
+                     via the Club’s Messaging channel on Epsilon. Please review it carefully and determine
                      your next steps accordingly. You may submit a revised charter application from August through
                      May, subject to review in a future cycle. However, please note that repeat submissions may
                      result in your future applications not being considered. We strongly encourage you to carefully
                       review the applicable Clubs & Pubs Regulations and take corrective measures before resubmitting
-                       your application. Compliance is essential for ensuring your Activity is eligible for approval.
+                       your application. Compliance is essential for ensuring your Club is eligible for approval.
                         If you have any questions or need clarification, please contact clubpub@stuysu.org for assistance."
                 />
                 <Divider />
@@ -138,29 +138,29 @@ const Support = () => {
                     icon="bx-question-mark"
                     iconColor="text-pink-500 scheme-light:text-pink-700"
                     title="Understanding Statuses"
-                    description="Learn about the different Activity statuses and their impacts."
-                    content="Pending Activities are yet to be approved by the Clubs & Pubs department and are not publicly visible.
-                    Activities with less than 10 members, or otherwise specified by the SU, are locked and have limited privileges.
-                    Such Activities cannot create posts, host meetings, or access certain features until they meet the required criteria.
-                    Activities that are unlocked have no restrictions.
-                    If your Activity has another status not listed here and you are unsure what it means, contact us."
+                    description="Learn about the different Club statuses and their impacts."
+                    content="Pending Clubs are yet to be approved by the Clubs & Pubs department and are not publicly visible.
+                    Clubs with less than 10 members, or otherwise specified by the SU, are locked and have limited privileges.
+                    Such Clubs cannot create posts, host meetings, or access certain features until they meet the required criteria.
+                    Clubs that are unlocked have no restrictions.
+                    If your Club has another status not listed here and you are unsure what it means, contact us."
                 />
                 <Divider />
                 <HelpItem
                     icon="bx-pencil"
                     iconColor="text-orange-400 scheme-light:text-orange-700"
                     title="Charter Edits Pending"
-                    description="I edited my Charter, but the changes have not been reflected on the Activity page."
-                    content="Edit requests to existing charters need to be reviewed and approved by the Clubs & Pubs team before the changes appear on the Activity page. These approvals typically happen on a set day each week."
+                    description="I edited my Charter, but the changes have not been reflected on the Club page."
+                    content="Edit requests to existing charters need to be reviewed and approved by the Clubs & Pubs team before the changes appear on the Club page. These approvals typically happen on a set day each week."
                 />
                 <Divider />
                 <HelpItem
                     icon="bx-user-plus"
                     iconColor="text-yellow"
                     title="Inviting New Members"
-                    description="I can’t figure out how to invite new members to my Activity."
-                    content="To invite new members to your Activity, you can share the activity link. This link allows anyone with it to join your Activity.
-                You can also encourage them to visit the Epsilon website and search for your Activity in the catalog. In the future, you will be able to invite members with a one-time link that bypasses the need for approval."
+                    description="I can’t figure out how to invite new members to my Club."
+                    content="To invite new members to your Club, you can share the club link. This link allows anyone with it to join your Club.
+                You can also encourage them to visit the Epsilon website and search for your Club in the catalog. In the future, you will be able to invite members with a one-time link that bypasses the need for approval."
                 />
                 <Divider />
                 <HelpItem

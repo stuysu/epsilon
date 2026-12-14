@@ -16,7 +16,7 @@ const Stream = () => {
                 icon="bx-lock-alt"
                 iconColor="text-yellow"
                 title="Members Only"
-                description="Join this Activity to see its posts."
+                description="Join this Club to see its posts."
             />
         );
 
@@ -26,7 +26,7 @@ const Stream = () => {
                 icon="bx-message-alt-x"
                 iconColor="text-red"
                 title="Stream Unavailable"
-                description="This Activity does not yet meet the requirements to post updates."
+                description="This Club does not yet meet the requirements to post updates."
             />
         );
 
@@ -38,7 +38,7 @@ const Stream = () => {
                 icon="bx-message-alt-dots"
                 iconColor="text-yellow"
                 title="No Posts Yet"
-                description="This Activity has not posted any updates yet."
+                description="This Club has not posted any updates yet."
             />
         );
     }

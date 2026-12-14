@@ -156,7 +156,7 @@ const CommsSettings = () => {
                                     >
                                         <h4>{membership.organization_name}</h4>
                                         <p>
-                                            Activity{" "}
+                                            Club{" "}
                                             <span className={"font-mono"}>
                                                 {membership.organization_id}
                                             </span>

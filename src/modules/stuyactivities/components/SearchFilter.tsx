@@ -128,8 +128,8 @@ const SearchFilter = ({
             }}
         >
             <SearchInput
-                placeholder="Search activities"
-                aria-label="Search activities"
+                placeholder="Search clubs"
+                aria-label="Search clubs"
                 value={value.name}
                 onChange={(val) => onChange({ ...value, name: val })}
                 trailing={

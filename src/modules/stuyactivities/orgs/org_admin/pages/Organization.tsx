@@ -130,7 +130,7 @@ const Organization = () => {
 
             if (error || !data) {
                 return enqueueSnackbar(
-                    `Error fetching organization edits. Contact ${SUPPORT_EMAIL} for support.`,
+                    `Error fetching club edits. Contact ${SUPPORT_EMAIL} for support.`,
                     { variant: "error" },
                 );
             }
