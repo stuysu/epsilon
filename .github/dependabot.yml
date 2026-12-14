@@ -9,6 +9,9 @@ updates:
       ignore:
           - dependency-name: "lexical"
           - dependency-name: "@lexical/*"
+          # matches the Node version in .nvmrc
+          - dependency-name: "@types/node"
+            update-types: ["version-update:semver-major"]
       groups:
           minor-and-patch:
               update-types: [minor, patch]
