@@ -27,7 +27,7 @@ const HelpItem = ({
             onClick={content ? () => setExpanded((prev) => !prev) : undefined}
         >
             <i
-                className={`bx ${icon} max-sm:hidden bx-lg relative top-2.5 ${iconColor}`}
+                className={`bx ${icon} relative shrink-0 text-[1.75rem] top-3 sm:text-[3rem] sm:top-2.5 ${iconColor}`}
             ></i>
             <div>
                 <h3 className="mt-3">

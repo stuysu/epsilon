@@ -1,5 +1,5 @@
 import { PUBLIC_URL } from "../../../config/constants";
-import React, { useContext, useState } from "react";
+import React, { useContext, useLayoutEffect, useRef, useState } from "react";
 import UserContext from "../../../contexts/UserContext";
 import { Link } from "react-router-dom";
 import Skeleton from "../../../components/ui/Skeleton";
@@ -15,10 +15,64 @@ const dayLetters: Record<string, string> = {
     FRIDAY: "F",
 };
 
-const SHOWN_TAGS = 2;
-
 const TAG_PILL =
-    "inline-block h-7 truncate rounded-full bg-layer-3 px-2.5 text-sm font-semibold leading-7 text-typography-1 shadow-control";
+    "inline-block h-7 shrink-0 whitespace-nowrap rounded-full bg-layer-3 px-2.5 text-sm font-semibold leading-7 text-typography-1 shadow-control";
+
+/* one row of full tags (styles in app.css); when it overflows, hovering the
+   card glides it to the end, and on touch it scrolls */
+const TagStrip = ({ tags }: { tags: string[] }) => {
+    const outer = useRef<HTMLDivElement>(null);
+    const inner = useRef<HTMLDivElement>(null);
+    const [overflow, setOverflow] = useState(0);
+    const [scroll, setScroll] = useState(0);
+
+    useLayoutEffect(() => {
+        const el = outer.current;
+        const track = inner.current;
+        if (!el || !track) return;
+        const measure = () => {
+            const style = getComputedStyle(el);
+            const visible =
+                el.clientWidth -
+                parseFloat(style.paddingLeft) -
+                parseFloat(style.paddingRight);
+            setOverflow(Math.max(0, Math.ceil(track.scrollWidth - visible)));
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        observer.observe(track);
+        return () => observer.disconnect();
+    }, [tags]);
+
+    return (
+        <div
+            ref={outer}
+            className="tag-strip -mx-1 mt-3 px-1 py-1"
+            data-overflow={overflow > 0 || undefined}
+            data-more-left={scroll > 1 || undefined}
+            data-more-right={
+                (overflow > 0 && scroll < overflow - 1) || undefined
+            }
+            onScroll={(e) => setScroll(e.currentTarget.scrollLeft)}
+            style={
+                {
+                    "--tag-shift": `-${overflow}px`,
+                    "--tag-glide": `${Math.min(3800, Math.max(1200, overflow * 21))}ms`,
+                    "--tag-back": `${Math.min(900, Math.max(450, overflow * 5))}ms`,
+                } as React.CSSProperties
+            }
+        >
+            <div ref={inner} className="tag-strip-track">
+                {tags.map((tag) => (
+                    <span key={tag} className={TAG_PILL}>
+                        {tag}
+                    </span>
+                ))}
+            </div>
+        </div>
+    );
+};
 
 const OrgCard = ({ organization }: { organization: Partial<Organization> }) => {
     const [imgLoaded, setImgLoaded] = useState(false);
@@ -46,6 +100,7 @@ const OrgCard = ({ organization }: { organization: Partial<Organization> }) => {
                         display: "flex",
                     }}
                     className="
+    group
     relative
     rounded-3xl
     cursor-pointer
@@ -175,24 +230,7 @@ const OrgCard = ({ organization }: { organization: Partial<Organization> }) => {
                         </div>
                     </div>
                     {!!organization.tags?.length && (
-                        <div className={"mt-4 flex w-full gap-1.5"}>
-                            {organization.tags
-                                .slice(0, SHOWN_TAGS)
-                                .map((tag: string) => (
-                                    <span
-                                        key={tag}
-                                        title={tag}
-                                        className={`${TAG_PILL} ${tag.length <= 10 ? "shrink-0" : "min-w-0"}`}
-                                    >
-                                        {tag}
-                                    </span>
-                                ))}
-                            {organization.tags.length > SHOWN_TAGS && (
-                                <span className={`${TAG_PILL} shrink-0`}>
-                                    +{organization.tags.length - SHOWN_TAGS}
-                                </span>
-                            )}
-                        </div>
+                        <TagStrip tags={organization.tags} />
                     )}
 
                     <p
