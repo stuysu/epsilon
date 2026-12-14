@@ -3,12 +3,7 @@ import { toNewYork } from "../../../../../utils/NewYorkTime";
 export type MeetingWhen = "any" | "week" | "month" | "custom";
 export type MeetingStatus = "all" | "upcoming" | "past" | "taken" | "missing";
 export type MeetingSort =
-    | "current"
-    | "newest"
-    | "oldest"
-    | "title"
-    | "most"
-    | "least";
+    "current" | "newest" | "oldest" | "title" | "most" | "least";
 
 export type MeetingFilters = {
     query: string;
@@ -57,6 +52,7 @@ type FilterableMeeting = {
     title: string;
     start_time: string;
     end_time?: string;
+    outside_school?: boolean | null;
     rooms?: { name?: string } | null;
 };
 
@@ -65,7 +61,7 @@ const searchText = (m: FilterableMeeting) => {
     const t = toNewYork(m.start_time);
     return [
         m.title,
-        m.rooms?.name,
+        m.outside_school ? "Outside of School" : m.rooms?.name,
         t.format("MMMM D YYYY"),
         t.format("MMM D"),
         t.format("M/D/YYYY"),

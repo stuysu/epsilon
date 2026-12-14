@@ -9,7 +9,7 @@ import CheckboxField from "../../../../../components/ui/input/CheckboxField";
 import { toNewYork } from "../../../../../utils/NewYorkTime";
 import { functionErrorText } from "../../../../../utils/FunctionErrors";
 import { SUPPORT_EMAIL } from "../../../../../config/constants";
-import MeetingChips from "../../components/MeetingChips";
+import MeetingChips, { OUTSIDE_SCHOOL } from "../../components/MeetingChips";
 import {
     IncomingInvite,
     refreshRoomShares,
@@ -232,7 +232,11 @@ const RoomShareRequests = () => {
                             <MeetingChips
                                 start_time={invite.start_time}
                                 end_time={invite.end_time}
-                                room_name={invite.room?.name}
+                                room_name={
+                                    invite.outside_school
+                                        ? OUTSIDE_SCHOOL
+                                        : invite.room?.name
+                                }
                             />
                         </div>
                         {invite.description && (

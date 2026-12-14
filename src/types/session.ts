@@ -25,6 +25,7 @@ type CalendarMeeting = {
     description: string;
     start_time: string;
     end_time: string;
+    outside_school?: boolean;
     rooms: {
         id: number;
         name: string;

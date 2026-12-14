@@ -118,6 +118,7 @@ interface Meeting {
     id: number;
     organizations?: Partial<Organization>;
     attendance?: Partial<Attendance>[];
+    outside_school?: boolean;
     rooms?: Partial<Room>;
     title: string;
     description: string;

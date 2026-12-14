@@ -21,7 +21,7 @@ import {
 } from "../../components/AttendanceBits";
 import { AttendancePerformance } from "../../components/MeetingSideCards";
 import { attendanceRecord } from "../../components/AttendanceRecord";
-import MeetingChips from "../../components/MeetingChips";
+import MeetingChips, { meetingRoomName } from "../../components/MeetingChips";
 import MemberToolbar from "../components/MemberToolbar";
 import FilterSelect from "../../../../../components/ui/input/FilterSelect";
 import {
@@ -123,7 +123,7 @@ const MeetingCard = ({
                         align="start"
                         start_time={meeting.start_time}
                         end_time={meeting.end_time}
-                        room_name={meeting.rooms?.name}
+                        room_name={meetingRoomName(meeting)}
                     />
                 </div>
                 {upcoming ? (

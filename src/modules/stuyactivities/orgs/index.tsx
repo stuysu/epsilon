@@ -104,6 +104,7 @@ const orgColumns = (access: OrgAccess, signedIn: boolean) => `
         description,
         start_time,
         end_time,
+        outside_school,
         rooms (
             id,
             name,

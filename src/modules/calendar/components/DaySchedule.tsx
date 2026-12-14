@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
+import { meetingRoomName } from "../../stuyactivities/orgs/components/MeetingChips";
 import { Dayjs } from "dayjs";
 import { monthNames } from "../../../utils/TimeStrings";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -189,7 +190,8 @@ const DaySchedule = ({
                                     end_time={meeting.end_time}
                                     org_name={meeting.organizations?.name}
                                     org_picture={meeting.organizations?.picture}
-                                    room_name={meeting.rooms?.name}
+                                    room_name={meetingRoomName(meeting)}
+                                    outside_school={meeting.outside_school}
                                     advisor={meeting.advisor}
                                 ></UpcomingMeeting>
                             ))

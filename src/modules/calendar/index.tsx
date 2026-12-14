@@ -30,6 +30,7 @@ const loadDay = async (day: Dayjs) => {
       description,
       start_time,
       end_time,
+      outside_school,
       rooms (
         id,
         name,

@@ -10,7 +10,10 @@ import AsyncButton from "../../../../components/ui/buttons/AsyncButton";
 import LoginGate from "../../../../components/ui/content/LoginGate";
 import ContentUnavailable from "../../../../components/ui/content/ContentUnavailable";
 import { Ring } from "../components/AttendanceBits";
-import MeetingChips, { MeetingChip } from "../components/MeetingChips";
+import MeetingChips, {
+    MeetingChip,
+    meetingRoomName,
+} from "../components/MeetingChips";
 import { toNewYork, usesNewYorkTime } from "../../../../utils/NewYorkTime";
 import useOrgRole from "../useOrgRole";
 
@@ -72,6 +75,7 @@ const MyMeetingAttendance = () => {
           title,
           start_time,
           end_time,
+          outside_school,
           rooms ( name ),
           organizations!inner (
             id
@@ -290,7 +294,7 @@ const MyMeetingAttendance = () => {
                                 align="start"
                                 start_time={meeting.start_time}
                                 end_time={meeting.end_time}
-                                room_name={meeting.rooms?.name}
+                                room_name={meetingRoomName(meeting)}
                             />
                         </div>
                     )}

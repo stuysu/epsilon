@@ -7,6 +7,7 @@ import {
     meetingTimeLabel,
     RoomChip,
 } from "../../../modules/stuyactivities/orgs/components/MeetingChips";
+import OutsideSchoolNotice from "../../../modules/stuyactivities/orgs/components/OutsideSchoolNotice";
 import { Avatar } from "radix-ui";
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -24,6 +25,7 @@ type Props = {
     organizationPicture?: string;
     organizationName?: string;
     roomName?: string;
+    outsideSchool?: boolean;
     advisor?: string;
     sharedWith?: string;
     onClose: () => void;
@@ -39,6 +41,7 @@ const MeetingPreview = ({
     organizationPicture,
     organizationName,
     roomName,
+    outsideSchool,
     advisor,
     sharedWith,
     onClose,
@@ -190,6 +193,16 @@ const MeetingPreview = ({
                                                 />
                                             ) : null}
                                         </div>
+
+                                        {outsideSchool && (
+                                            <p className="mt-5 rounded-lg bg-layer-2 px-3 py-2.5 text-sm text-typography-2">
+                                                <i
+                                                    aria-hidden="true"
+                                                    className="bx bx-info-circle mr-1"
+                                                />
+                                                <OutsideSchoolNotice />
+                                            </p>
+                                        )}
 
                                         <div className="mt-7 pb-10 max-h-[15lh] overflow-y-scroll">
                                             <DisplayLinks

@@ -1,4 +1,5 @@
 import React, { useContext, useState } from "react";
+import { meetingRoomName } from "../../components/MeetingChips";
 import OrgContext from "../../../../../contexts/OrgContext";
 import UserContext from "../../../../../contexts/UserContext";
 import AdminUpsertMeeting from "../components/AdminUpsertMeeting";
@@ -39,6 +40,7 @@ const Scheduler = () => {
         start: string | undefined;
         end: string | undefined;
         room: number | undefined;
+        outsideSchool: boolean;
         advisor: string | undefined;
         hostMeetingId?: number | null;
         editing: boolean;
@@ -49,6 +51,7 @@ const Scheduler = () => {
         start: undefined,
         end: undefined,
         room: undefined,
+        outsideSchool: false,
         advisor: undefined,
         editing: false,
     });
@@ -77,7 +80,8 @@ const Scheduler = () => {
             description={meeting.description}
             start_time={meeting.start_time}
             end_time={meeting.end_time}
-            room_name={meeting.rooms?.name}
+            room_name={meetingRoomName(meeting)}
+            outside_school={meeting.outside_school}
             org_name={organization.name}
             org_picture={organization.picture || ""}
             advisor={meeting.advisor}
@@ -94,6 +98,7 @@ const Scheduler = () => {
                               start: meeting.start_time,
                               end: meeting.end_time,
                               room: meeting.rooms?.id,
+                              outsideSchool: !!meeting.outside_school,
                               advisor: meeting.advisor,
                               hostMeetingId: meeting.host_meeting_id,
                               editing: true,
@@ -156,6 +161,7 @@ const Scheduler = () => {
                                 start: undefined,
                                 end: undefined,
                                 room: undefined,
+                                outsideSchool: false,
                                 advisor: undefined,
                                 editing: true,
                             })
@@ -212,6 +218,7 @@ const Scheduler = () => {
                     title={editState.title}
                     description={editState.description}
                     room_id={editState.room}
+                    outside_school={editState.outsideSchool}
                     start={editState.start}
                     end={editState.end}
                     advisor={editState.advisor}
@@ -225,6 +232,7 @@ const Scheduler = () => {
                             start: undefined,
                             end: undefined,
                             room: undefined,
+                            outsideSchool: false,
                             advisor: undefined,
                             editing: false,
                         });

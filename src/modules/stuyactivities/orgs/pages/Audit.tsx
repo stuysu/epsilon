@@ -1,4 +1,5 @@
 import React, { useContext } from "react";
+import { meetingRoomName } from "../components/MeetingChips";
 import { Navigate } from "react-router-dom";
 import OrgContext from "../../../../contexts/OrgContext";
 import UserContext from "../../../../contexts/UserContext";
@@ -41,7 +42,10 @@ const Audit = () => {
                                     }
                                     start_time={meeting.start_time || ""}
                                     end_time={meeting.end_time || ""}
-                                    room_name={meeting.rooms?.name || "Virtual"}
+                                    room_name={
+                                        meetingRoomName(meeting) || "Virtual"
+                                    }
+                                    outside_school={meeting.outside_school}
                                     advisor={meeting.advisor}
                                     org_name={organization.name || "No Club"}
                                     org_picture={

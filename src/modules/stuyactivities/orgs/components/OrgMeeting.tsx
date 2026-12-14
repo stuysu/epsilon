@@ -20,6 +20,7 @@ type Props = {
     start_time?: string;
     end_time?: string;
     room_name?: string;
+    outside_school?: boolean;
     advisor?: string;
     org_name?: string;
     org_picture?: string;
@@ -38,6 +39,7 @@ const OrgMeeting = ({
     start_time = "",
     end_time = "",
     room_name,
+    outside_school,
     advisor,
     org_name,
     org_picture,
@@ -223,6 +225,7 @@ const OrgMeeting = ({
                 organizationPicture={org_picture}
                 organizationName={org_name}
                 roomName={room_name}
+                outsideSchool={outside_school}
                 advisor={advisor}
                 sharedWith={
                     shared_with?.length ? shareLabel(shared_with) : undefined

@@ -25,7 +25,7 @@ import {
 import { AttendancePerformance } from "../../components/MeetingSideCards";
 import ClubQRCode from "../../components/ClubQRCode";
 import { AttendanceMark } from "../../components/useOrgAttendance";
-import MeetingChips from "../../components/MeetingChips";
+import MeetingChips, { meetingRoomName } from "../../components/MeetingChips";
 import { downloadCsv } from "../../../../../utils/csv";
 import {
     MeetingCsvMark,
@@ -132,7 +132,7 @@ const MeetingAttendance = ({ readOnly = false }: { readOnly?: boolean }) => {
         const { data, error } = await supabase
             .from("meetings")
             .select(
-                "id, title, start_time, end_time, organization_id, rooms (name), attendance (user_id, late, left_early, recorded_at, source)",
+                "id, title, start_time, end_time, organization_id, outside_school, rooms (name), attendance (user_id, late, left_early, recorded_at, source)",
             )
             .eq("id", meetingId)
             .eq("organization_id", org.id)
@@ -434,7 +434,7 @@ const MeetingAttendance = ({ readOnly = false }: { readOnly?: boolean }) => {
                             align="start"
                             start_time={meeting.start_time}
                             end_time={meeting.end_time}
-                            room_name={meeting.rooms?.name}
+                            room_name={meetingRoomName(meeting)}
                         />
                     </div>
                 )}
