@@ -11,7 +11,7 @@
         "@radix-ui/react-toggle": "^1.2.2",
         "@supabase/supabase-js": "^2.120.0",
         "dayjs": "^1.11.23",
-        "framer-motion": "^14.14.0",
+        "framer-motion": "^15.0.2",
         "lexical": "^0.48.0",
         "markdown-to-jsx": "^9.11.0",
         "notistack": "^3.0.2",
