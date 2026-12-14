@@ -5,6 +5,13 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      # lexical has to match the version @mdxeditor/editor depends on
+      ignore:
+          - dependency-name: "lexical"
+          - dependency-name: "@lexical/*"
+          # matches the Node version in .nvmrc
+          - dependency-name: "@types/node"
+            update-types: ["version-update:semver-major"]
       groups:
           minor-and-patch:
               update-types: [minor, patch]
