@@ -114,11 +114,10 @@ export default function Home() {
     const finished = (application: ApplicationListing) => {
         const result = resultOf(application);
         return (
-            application.status === "archived" ||
-            (resultsReleased(application) &&
-                (result === "accepted" ||
-                    result === "rejected" ||
-                    Boolean(links[application.public_id]?.viewed)))
+            resultsReleased(application) &&
+            (result === "accepted" ||
+                result === "rejected" ||
+                Boolean(links[application.public_id]?.viewed))
         );
     };
     // open ones first, then the most recently started

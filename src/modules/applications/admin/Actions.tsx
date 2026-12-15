@@ -176,15 +176,14 @@ export default function Actions() {
                         Archive
                     </button>
                 ) : (
-                    app.status === "archived" &&
-                    !released && (
+                    app.status === "archived" && (
                         <AsyncButton
                             disabled={busy}
                             onClick={() =>
                                 setStatus(
                                     "archived",
-                                    "closed",
-                                    "Unarchived. It’s closed now.",
+                                    released ? "results_released" : "closed",
+                                    "Application restored. Submissions remain closed.",
                                 )
                             }
                         >
@@ -233,9 +232,11 @@ export default function Actions() {
                 }
             >
                 <p>
-                    {released
-                        ? "Students can still see their results. It can’t be unarchived."
-                        : "Students won’t see it anymore. You can unarchive it later."}
+                    This hides the application from the student homepage and
+                    search.
+                    {released &&
+                        " Direct links to results will still work."}{" "}
+                    You can unarchive it later.
                 </p>
             </ContentDialog>
             <ContentDialog

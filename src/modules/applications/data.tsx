@@ -403,12 +403,7 @@ export function useApplicationListings() {
                     supabase
                         .from("applications_public")
                         .select(LISTING_COLUMNS)
-                        .in("status", [
-                            "open",
-                            "closed",
-                            "results_released",
-                            "archived",
-                        ])
+                        .in("status", ["open", "closed", "results_released"])
                         .order("deadline", {
                             ascending: true,
                             nullsFirst: false,
@@ -421,14 +416,7 @@ export function useApplicationListings() {
                 ]);
                 if (cancelled) return;
                 setError(Boolean(list.error || hero.error));
-                // archived ones only matter if students can still see results
-                setApplications(
-                    ((list.data ?? []) as ApplicationListing[]).filter(
-                        (application) =>
-                            application.status !== "archived" ||
-                            application.results_released_at,
-                    ),
-                );
+                setApplications((list.data ?? []) as ApplicationListing[]);
                 setSettings(hero.data);
             } catch {
                 if (!cancelled) setError(true);
