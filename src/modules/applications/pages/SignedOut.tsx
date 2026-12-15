@@ -11,15 +11,12 @@ export default function SignedOut() {
             <ApplyHero />
             <div className="mx-auto max-w-2xl space-y-6 px-5 pb-16 text-center">
                 <p className="text-base">
-                    SU Applications is where you apply for Student Union
-                    positions, caucus committees and other SU programs.
-                    Applications are reviewed anonymously: you apply with an
-                    Anonymity ID instead of your name.
+                    Apply for Student Union positions. Applications are reviewed
+                    anonymously, with an Anonymity ID instead of your name.
                 </p>
                 <p>
                     Sign in with your school Google account to see open
-                    applications. Your account is how Epsilon keeps your
-                    anonymity secret yours, and how you get your results later.
+                    applications.
                 </p>
                 <div className="flex justify-center">
                     <LoginButton />

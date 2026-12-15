@@ -3,8 +3,16 @@ import AsyncButton from "../../../components/ui/buttons/AsyncButton";
 import SelectField from "../../../components/ui/input/SelectField";
 import ContentDialog from "../../../components/ui/overlays/ContentDialog";
 import { supabase } from "../../../lib/supabaseClient";
-import MarkdownBody from "../components/MarkdownBody";
-import { button, LoadError, PageLoading } from "../components/common";
+import MarkdownBody, { DroppedNotice } from "../components/MarkdownBody";
+import { useUnsavedPrompt } from "../components/UnsavedPrompt";
+import MarkupEditor from "../../../components/markup/MarkupEditor";
+import {
+    sectionHeading,
+    button,
+    focus,
+    LoadError,
+    PageLoading,
+} from "../components/common";
 import {
     ActionError,
     fetchAll,
@@ -15,6 +23,7 @@ import {
     useAction,
     useAdminLoad,
     useWorkspace,
+    uploadApplyImage,
 } from "./shared";
 import {
     guessDecisionColumn,
@@ -23,11 +32,6 @@ import {
     readDecisions,
     readTable,
 } from "./table";
-// a reply asked for here can be matched by time to whoever just viewed
-const asksForReply = (text: string) =>
-    /anonymity\s*id|\bID\b|docs\.google\.com\/forms|forms\.gle|\bform\b|\breply\b|\brespond\b/i.test(
-        text,
-    );
 const plural = (count: number, one: string, many = `${one}s`) =>
     `${count} ${count === 1 ? one : many}`;
 function DecisionImport({
@@ -56,20 +60,37 @@ function DecisionImport({
         setText(value);
     };
     return (
-        <details className="rounded-xl border border-divider p-5">
-            <summary className="cursor-pointer text-typography-1">
-                Import decisions from a sheet
+        <details className="group rounded-xl border border-divider bg-layer-1">
+            <summary
+                className={`flex cursor-pointer list-none items-center gap-3 p-4 sm:px-6 ${focus}`}
+            >
+                <i
+                    className="bx bx-spreadsheet text-2xl text-beige"
+                    aria-hidden="true"
+                />
+                <span className="flex-1">
+                    <span className="block font-bold text-typography-1">
+                        Import decisions from a spreadsheet
+                    </span>
+                </span>
+                <i
+                    className="bx bx-chevron-down text-xl transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                    aria-hidden="true"
+                />
             </summary>
-            <div className="mt-4 space-y-4">
-                <p className="text-sm">
-                    Use a sheet with an Anonymity ID column and a decision
-                    column that says accepted or rejected. Copy the cells and
-                    paste them here, or upload a CSV. A header row is optional.
-                </p>
-                <label className="block space-y-2">
-                    <span className="text-sm">Decisions file (CSV)</span>
+            <div className="space-y-5 border-t border-divider p-4 sm:p-6">
+                <pre className="overflow-x-auto rounded-lg border border-divider bg-layer-2 px-4 py-3 text-xs leading-relaxed text-typography-2">
+                    {
+                        "Anonymity ID, Decision\n1A2B3C4D, accepted\n5E6F7A8B, rejected"
+                    }
+                </pre>
+                <label
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-divider px-4 py-2 text-sm font-semibold text-typography-1 hover:bg-layer-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-2`}
+                >
+                    <i className="bx bx-upload text-lg" aria-hidden="true" />
+                    Upload CSV
                     <input
-                        className="block max-w-full text-sm text-typography-1"
+                        className="sr-only"
                         type="file"
                         accept=".csv,.tsv,text/csv,text/tab-separated-values"
                         onChange={(event) => {
@@ -81,6 +102,7 @@ function DecisionImport({
                             }
                             setFileError("");
                             void file.text().then(load);
+                            event.target.value = "";
                         }}
                     />
                 </label>
@@ -90,7 +112,7 @@ function DecisionImport({
                     </p>
                 )}
                 <TextField
-                    label="Or paste the decisions"
+                    label="Or paste from your sheet"
                     value={text}
                     multiline
                     rows={4}
@@ -164,10 +186,6 @@ function DecisionImport({
                         >
                             Fill the lists with these decisions
                         </button>
-                        <p className="text-sm">
-                            This replaces both lists above. Nothing is saved
-                            until you choose Save results.
-                        </p>
                     </>
                 )}
             </div>
@@ -188,7 +206,7 @@ function AddLeftOut({
     const [rejected, setRejected] = useState("");
     const [confirm, setConfirm] = useState(false);
     const [report, setReport] = useState("");
-    const { busy, run } = useAction();
+    const { busy, run } = useAction({ notify: true });
     const a = parseIdPaste(accepted);
     const r = parseIdPaste(rejected);
     const overlap = a.valid.filter((id) => r.valid.includes(id));
@@ -202,14 +220,9 @@ function AddLeftOut({
             aria-labelledby="left-out-heading"
             className="space-y-4 rounded-xl border border-divider p-5"
         >
-            <h3 id="left-out-heading" className="text-xl">
+            <h3 id="left-out-heading" className={`${sectionHeading}`}>
                 Add decisions for IDs left out
             </h3>
-            <p>
-                For submitted IDs that got no decision before release. This only
-                adds decisions for IDs that have none. It never changes a
-                decision that was already released.
-            </p>
             {undecided.length > 0 ? (
                 <p className="break-words text-yellow">
                     {plural(undecided.length, "submitted ID")} with no decision:{" "}
@@ -305,9 +318,8 @@ function AddLeftOut({
             >
                 <p>
                     {plural(a.valid.length, "ID")} will be accepted and{" "}
-                    {plural(r.valid.length, "ID")} rejected, and those students
-                    can see their result right away. IDs that already have a
-                    decision keep it. Added decisions can’t be removed.
+                    {plural(r.valid.length, "ID")} rejected. Added decisions
+                    can’t be removed.
                 </p>
             </ContentDialog>
         </section>
@@ -355,6 +367,8 @@ export default function Results() {
     const [rejected, setRejected] = useState("");
     const [acceptance, setAcceptance] = useState(application.acceptance_md);
     const [rejection, setRejection] = useState(application.rejection_md);
+    // remounts the editors when messages are replaced from outside
+    const [editorKey, setEditorKey] = useState(0);
     const [confirm, setConfirm] = useState(false);
     const [typed, setTyped] = useState("");
     // tracked apart, since the two parts are saved separately
@@ -365,7 +379,7 @@ export default function Results() {
     // what this page last loaded or saved, so a co-reviewer's save isn't overwritten
     const [savedAt, setSavedAt] = useState(application.results_saved_at);
     const [version, setVersion] = useState(application.updated_at);
-    const { busy, run } = useAction();
+    const { busy, run } = useAction({ notify: true });
     useEffect(() => {
         if (query.data) {
             const a = query.data.rows
@@ -401,6 +415,7 @@ export default function Results() {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setAcceptance(application.acceptance_md);
         setRejection(application.rejection_md);
+        setEditorKey((key) => key + 1);
         setSavedMessages(
             JSON.stringify([
                 application.acceptance_md,
@@ -429,17 +444,22 @@ export default function Results() {
                   ? "Fix the ID lists first."
                   : dirty
                     ? "Save your changes first."
-                    : total === 0
-                      ? "Enter results before releasing."
-                      : undecided.length
-                        ? `${plural(undecided.length, "submitted ID")} ${undecided.length === 1 ? "has" : "have"} no decision. Give each one a decision first.`
-                        : a.valid.length && !acceptance.trim()
-                          ? "Write the acceptance message first."
-                          : r.valid.length && !rejection.trim()
-                            ? "Write the rejection message first."
-                            : "";
-    const replyWarning =
-        !released && (asksForReply(acceptance) || asksForReply(rejection));
+                    : undecided.length
+                      ? `${plural(undecided.length, "submitted ID")} ${undecided.length === 1 ? "has" : "have"} no decision. Give each one a decision first.`
+                      : a.valid.length && !acceptance.trim()
+                        ? "Write the acceptance message first."
+                        : r.valid.length && !rejection.trim()
+                          ? "Write the rejection message first."
+                          : "";
+    // nothing entered yet: the empty lists already say so
+    const nothingEntered = !released && total === 0;
+    const shownReason =
+        nothingEntered &&
+        application.status !== "draft" &&
+        application.status !== "open" &&
+        application.status !== "archived"
+            ? ""
+            : releaseReason;
     const titleMatches =
         typed.trim().toLowerCase() === application.title.trim().toLowerCase();
     // decisions first: they're what students get, and the RPC is all or nothing
@@ -501,10 +521,39 @@ export default function Results() {
                 reload();
             }
         }, "Results saved.");
+    const unsavedPrompt = useUnsavedPrompt(dirty, save);
     if (query.loading) return <PageLoading />;
     if (query.error) return <LoadError retry={query.reload} />;
+    const actionBar = (top: boolean) => (
+        <div className="flex flex-wrap items-center justify-center gap-3">
+            <AsyncButton disabled={busy || invalid || !dirty} onClick={save}>
+                Save results
+            </AsyncButton>
+            <AsyncButton
+                disabled={busy || nothingEntered || Boolean(releaseReason)}
+                aria-describedby={
+                    shownReason && top ? "release-reason" : undefined
+                }
+                onClick={() => {
+                    setTyped("");
+                    setConfirm(true);
+                }}
+            >
+                Release results
+            </AsyncButton>
+            {shownReason && top && (
+                <p
+                    id="release-reason"
+                    className="w-full text-center text-sm text-yellow"
+                >
+                    {shownReason}
+                </p>
+            )}
+        </div>
+    );
     return (
         <div className="space-y-6">
+            {unsavedPrompt}
             {released && (
                 <p
                     role="status"
@@ -513,33 +562,75 @@ export default function Results() {
                     Results have been released, so they can’t change.
                 </p>
             )}
-            {!released && (
-                <DecisionImport
-                    onUse={(acceptedIds, rejectedIds) => {
-                        setAccepted(acceptedIds.join("\n"));
-                        setRejected(rejectedIds.join("\n"));
-                    }}
-                />
-            )}
-            <div className="grid gap-6 sm:grid-cols-2">
-                <IdListField
-                    label="Accepted IDs"
-                    value={accepted}
-                    onChange={setAccepted}
-                    readOnly={released}
-                />
-                <IdListField
-                    label="Rejected IDs"
-                    value={rejected}
-                    onChange={setRejected}
-                    readOnly={released}
-                />
-            </div>
-            {!released && unknownIds.length > 0 && (
+            {!released && actionBar(true)}
+            {(
+                [
+                    [
+                        "Accepted",
+                        accepted,
+                        setAccepted,
+                        "Message to accepted students",
+                        acceptance,
+                        setAcceptance,
+                    ],
+                    [
+                        "Rejected",
+                        rejected,
+                        setRejected,
+                        "Message to rejected students",
+                        rejection,
+                        setRejection,
+                    ],
+                ] as const
+            ).map(([heading, ids, setIds, label, value, set]) => (
+                <section
+                    key={heading}
+                    aria-labelledby={`${heading}-heading`}
+                    className="space-y-5 rounded-xl border border-divider bg-layer-1 p-5 sm:p-6"
+                >
+                    <h3
+                        id={`${heading}-heading`}
+                        className="flex items-center gap-2 text-lg font-bold text-typography-1"
+                    >
+                        <i
+                            className={`bx ${heading === "Accepted" ? "bx-check-circle text-green" : "bx-x-circle text-red"} text-2xl`}
+                            aria-hidden="true"
+                        />
+                        {heading}
+                    </h3>
+                    <IdListField
+                        label="Anonymity IDs"
+                        value={ids}
+                        onChange={setIds}
+                        readOnly={released}
+                    />
+                    <div>
+                        <p className="mb-2 text-sm font-semibold text-typography-1">
+                            {label}
+                        </p>
+                        {released ? (
+                            <div className="rounded-xl border border-divider p-5">
+                                <MarkdownBody>{value}</MarkdownBody>
+                            </div>
+                        ) : (
+                            <div key={`${label}-${editorKey}`}>
+                                <MarkupEditor
+                                    rich
+                                    uploadImage={uploadApplyImage}
+                                    tall
+                                    ariaLabel={label}
+                                    markdown={value}
+                                    onChange={set}
+                                />
+                                <DroppedNotice markdown={value} />
+                            </div>
+                        )}
+                    </div>
+                </section>
+            ))}
+            {!released && unknownIds.length > 0 && submittedIds.size > 0 && (
                 <p role="note" className="break-words text-yellow">
-                    {submittedIds.size === 0
-                        ? "No submissions have been imported yet, so these IDs can’t be checked against them. Import submitted IDs on the Submissions tab first."
-                        : `${unknownIds.length} ID${unknownIds.length === 1 ? " was" : "s were"} never imported as submitted: ${unknownIds.join(", ")}. Check for typos.`}
+                    {`${unknownIds.length} ID${unknownIds.length === 1 ? " was" : "s were"} never imported as submitted: ${unknownIds.join(", ")}. Check for typos.`}
                 </p>
             )}
             {!released && undecided.length > 0 && total > 0 && (
@@ -553,68 +644,15 @@ export default function Results() {
                     IDs appear in both lists: {overlap.join(", ")}
                 </p>
             )}
-            <TextField
-                label="Acceptance message (Markdown)"
-                value={acceptance}
-                fullWidth
-                multiline
-                rows={5}
-                readOnly={released}
-                onChange={(event) => setAcceptance(event.target.value)}
-            />
-            <div className="rounded-xl border border-divider p-5">
-                <MarkdownBody showDropped={!released}>
-                    {acceptance}
-                </MarkdownBody>
-            </div>
-            <TextField
-                label="Rejection message (Markdown)"
-                value={rejection}
-                fullWidth
-                multiline
-                rows={5}
-                readOnly={released}
-                onChange={(event) => setRejection(event.target.value)}
-            />
-            <div className="rounded-xl border border-divider p-5">
-                <MarkdownBody showDropped={!released}>{rejection}</MarkdownBody>
-            </div>
-            {replyWarning && (
-                <p role="note" className="text-yellow">
-                    A message mentions an Anonymity ID or asks for a form or a
-                    reply. A reply sent right after someone views their result
-                    can be matched by time to who viewed it, so the reply may
-                    not stay anonymous. Ask only for what you need, and say so
-                    in the message.
-                </p>
-            )}
             {!released && (
-                <div className="flex flex-wrap items-center gap-3">
-                    <AsyncButton
-                        disabled={busy || invalid || !dirty}
-                        onClick={save}
-                    >
-                        Save results
-                    </AsyncButton>
-                    <AsyncButton
-                        disabled={busy || Boolean(releaseReason)}
-                        aria-describedby={
-                            releaseReason ? "release-reason" : undefined
-                        }
-                        onClick={() => {
-                            setTyped("");
-                            setConfirm(true);
-                        }}
-                    >
-                        Release results
-                    </AsyncButton>
-                    {releaseReason && (
-                        <p id="release-reason" className="text-sm text-yellow">
-                            {releaseReason}
-                        </p>
-                    )}
-                </div>
+                <DecisionImport
+                    onUse={(acceptedIds, rejectedIds) => {
+                        setAccepted(acceptedIds.join("\n"));
+                        setRejected(rejectedIds.join("\n"));
+                    }}
+                />
             )}
+            {!released && dirty && actionBar(false)}
             {released && owner && (
                 <AddLeftOut
                     applicationId={application.id}
@@ -672,7 +710,7 @@ export default function Results() {
                                 }, "Results released.")
                             }
                         >
-                            Confirm release
+                            Release results
                         </AsyncButton>
                     </>
                 }

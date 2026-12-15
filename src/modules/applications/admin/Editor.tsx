@@ -3,21 +3,18 @@ import { useNavigate } from "react-router-dom";
 import { Dayjs } from "dayjs";
 import AsyncButton from "../../../components/ui/buttons/AsyncButton";
 import SelectField from "../../../components/ui/input/SelectField";
-import SwitchField from "../../../components/ui/input/SwitchField";
 import ContentDialog from "../../../components/ui/overlays/ContentDialog";
 import {
     DateField,
     TimeField,
 } from "../../../components/ui/input/DateTimeField";
 import { supabase } from "../../../lib/supabaseClient";
-import {
-    isoToWallClock,
-    usesNewYorkTime,
-    wallClockToISO,
-} from "../../../utils/NewYorkTime";
-import MarkdownBody from "../components/MarkdownBody";
+import { isoToWallClock, wallClockToISO } from "../../../utils/NewYorkTime";
+import { DroppedNotice } from "../components/MarkdownBody";
+import MarkupEditor from "../../../components/markup/MarkupEditor";
 import { button, display } from "../components/common";
-import useLeaveWarning from "../../../utils/useLeaveWarning";
+import { ColorPicker } from "../components/colors";
+import { useUnsavedPrompt } from "../components/UnsavedPrompt";
 import { dayDate, longDate } from "../lib/local";
 import {
     ActionError,
@@ -25,6 +22,7 @@ import {
     TextField,
     useAction,
     WorkspaceContext,
+    uploadApplyImage,
 } from "./shared";
 import { slugify } from "./helpers";
 // these paths belong to the Apply pages themselves
@@ -35,11 +33,11 @@ const GOOGLE_FORM = /^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)/;
 const FORM_HOST_MESSAGE =
     "Use a Google Forms link that starts with https://docs.google.com/forms/ or https://forms.gle/.";
 const SHORT_LINK_MESSAGE =
-    "A short forms.gle link can’t fill in the Anonymity ID. Open it, copy the full docs.google.com/forms address from your browser, and paste that here.";
+    "Short forms.gle links can’t fill in the Anonymity ID. Use the full docs.google.com/forms link.";
 const OWNER_LINK_MESSAGE =
     "Only the application’s owner can change the form link while it’s open.";
 const FORM_CLOSE_REMINDER =
-    "Also turn off “Accepting responses” in the Google Form’s Responses tab. Epsilon stops linking to the form, but anyone who has the link can still submit until you do.";
+    "Also turn off “Accepting responses” in the Google Form, or people with the link can still submit.";
 // a day picked on its own (or a cleared time) means the start of the day to
 // open and the very end of it to close
 const startOfDay = (day: Dayjs) => day.hour(0).minute(0).second(0);
@@ -139,7 +137,7 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
     const [deadline, setDeadline] = useState(
         app?.deadline ? isoToWallClock(app.deadline) : null,
     );
-    const [preview, setPreview] = useState(true);
+    const [color, setColor] = useState(app?.color ?? null);
     const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
     const [submitted, setSubmitted] = useState(false);
     const [confirm, setConfirm] = useState<
@@ -165,10 +163,10 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
         anonymity,
         opens ? wallClockToISO(opens) : null,
         deadline ? wallClockToISO(deadline) : null,
+        color,
     ]);
     const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
     const dirty = snapshot !== savedSnapshot;
-    useLeaveWarning(dirty);
     useEffect(() => onState({ dirty, version }), [dirty, version, onState]);
     const errors: Partial<Record<Field, string>> = {
         title: !title.trim()
@@ -207,6 +205,15 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
                 : undefined,
     };
     const valid = Object.values(errors).every((error) => !error);
+    const problems = (Object.keys(fieldLabels) as Field[])
+        .filter((field) => errors[field])
+        .map((field) => {
+            const label = fieldLabels[field].replace(" (optional)", "");
+            return /^(URL|Google|Anonymity)/.test(label)
+                ? label
+                : label.toLowerCase();
+        });
+    const fixText = `Check the ${problems.length > 2 ? `${problems.slice(0, 2).join(", ")} and ${problems.length - 2} more` : problems.join(" and ")}`;
     const shown = (field: Field) =>
         (touched[field] || submitted) && errors[field]
             ? errors[field]
@@ -248,6 +255,7 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
                 opens_at: opens ? wallClockToISO(opens) : null,
                 deadline: deadline ? wallClockToISO(deadline) : null,
                 status: next,
+                color,
             };
             const explain = (error: { code?: string; message?: string }) => {
                 if (error.code === "23505")
@@ -314,7 +322,7 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
         }, "Draft deleted.");
     // why the lifecycle button is unavailable, shown next to it
     const openReason = !valid
-        ? "Fix the highlighted fields to open."
+        ? `${fixText} to open.`
         : !trimmedUrl
           ? "Add a form link to open."
           : deadlinePassed
@@ -323,401 +331,353 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
     const reopenReason = app?.viewers_read_at
         ? `Viewer emails were read on ${dayDate(app.viewers_read_at)}, so this application can’t reopen.`
         : !valid
-          ? "Fix the highlighted fields to reopen."
+          ? `${fixText} to reopen.`
           : deadlinePassed
             ? "The deadline has passed. Set a later deadline to reopen."
             : "";
+    const unsavedPrompt = useUnsavedPrompt(dirty, () => save(status));
     return (
-        <form
-            className="space-y-6"
-            noValidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                void save(
-                    status,
-                    status === "draft" ? "Draft saved." : undefined,
-                );
-            }}
-        >
-            {!app && (
-                <h2 className={`${display} text-4xl leading-tight`}>
-                    New application
-                </h2>
-            )}
-            <div className="grid gap-6 sm:grid-cols-2">
-                <TextField
-                    label="Title"
-                    value={title}
-                    maxLength={128}
-                    required
-                    fullWidth
-                    error={Boolean(shown("title"))}
-                    helperText={shown("title")}
-                    onBlur={touch("title")}
-                    onChange={(event) => {
-                        setTitle(event.target.value);
-                        if (!customSlug) setSlug(slugify(event.target.value));
-                    }}
-                />
-                <TextField
-                    label="Organizer"
-                    value={organizer}
-                    maxLength={80}
-                    required
-                    fullWidth
-                    error={Boolean(shown("organizer"))}
-                    helperText={shown("organizer")}
-                    onBlur={touch("organizer")}
-                    onChange={(event) => setOrganizer(event.target.value)}
-                />
-                <TextField
-                    label="URL slug"
-                    value={slug}
-                    disabled={status !== "draft"}
-                    fullWidth
-                    error={Boolean(shown("slug"))}
-                    helperText={
-                        shown("slug") ??
-                        `Students see /apply/${slug || "…"}. Lowercase letters, numbers and hyphens; editable only while a draft.`
-                    }
-                    onBlur={touch("slug")}
-                    onChange={(event) => {
-                        setCustomSlug(true);
-                        setSlug(event.target.value);
-                    }}
-                />
-                <div className="space-y-2">
-                    <SelectField
-                        label="Anonymity"
-                        value={anonymity}
-                        onChange={(value) =>
-                            setAnonymity(value as "hybrid" | "full")
-                        }
-                        options={[
-                            { value: "hybrid", label: "Hybrid anonymity" },
-                            { value: "full", label: "Full anonymity" },
-                        ]}
+        <>
+            {unsavedPrompt}
+            <form
+                className="space-y-6"
+                noValidate
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    void save(
+                        status,
+                        status === "draft" ? "Draft saved." : undefined,
+                    );
+                }}
+            >
+                {!app && (
+                    <h2
+                        className={`${display} text-center text-3xl sm:text-4xl`}
+                    >
+                        New application
+                    </h2>
+                )}
+                <div className="grid gap-6 sm:grid-cols-2">
+                    <TextField
+                        label="Title"
+                        value={title}
+                        maxLength={128}
+                        required
+                        fullWidth
+                        error={Boolean(shown("title"))}
+                        helperText={shown("title")}
+                        onBlur={touch("title")}
+                        onChange={(event) => {
+                            setTitle(event.target.value);
+                            if (!customSlug)
+                                setSlug(slugify(event.target.value));
+                        }}
+                    />
+                    <TextField
+                        label="Organizer"
+                        value={organizer}
+                        maxLength={80}
+                        required
+                        fullWidth
+                        error={Boolean(shown("organizer"))}
+                        helperText={shown("organizer")}
+                        onBlur={touch("organizer")}
+                        onChange={(event) => setOrganizer(event.target.value)}
+                    />
+                    <TextField
+                        label="URL slug"
+                        value={slug}
                         disabled={status !== "draft"}
                         fullWidth
+                        error={Boolean(shown("slug"))}
+                        helperText={
+                            shown("slug") ??
+                            `${window.location.host}/apply/${slug || "…"}`
+                        }
+                        onBlur={touch("slug")}
+                        onChange={(event) => {
+                            setCustomSlug(true);
+                            setSlug(event.target.value);
+                        }}
                     />
-                    <p className="text-sm">
-                        {anonymity === "hybrid"
-                            ? "Hybrid: Epsilon keeps a list of who opened Apply Now, with no times, so you can email likely applicants after it closes."
-                            : "Full: nothing about viewers is kept, so you can only reach applicants by messaging everyone."}{" "}
-                        Applicants are anonymous either way. Fixed once opened.
-                    </p>
-                </div>
-            </div>
-            <TextField
-                label="Summary"
-                value={summary}
-                multiline
-                rows={3}
-                maxLength={600}
-                fullWidth
-                error={Boolean(shown("summary"))}
-                helperText={
-                    shown("summary") ?? `${summary.length}/600, shown on cards.`
-                }
-                onBlur={touch("summary")}
-                onChange={(event) => setSummary(event.target.value)}
-            />
-            <TextField
-                label="Description (Markdown)"
-                value={description}
-                multiline
-                rows={8}
-                fullWidth
-                onChange={(event) => setDescription(event.target.value)}
-            />
-            <SwitchField
-                label="Show description preview"
-                checked={preview}
-                onChange={setPreview}
-            />
-            {preview && (
-                <section
-                    aria-label="Description preview"
-                    className="rounded-xl border border-divider bg-layer-1 p-6"
-                >
-                    <MarkdownBody showDropped>
-                        {description || "Description preview will appear here."}
-                    </MarkdownBody>
-                </section>
-            )}
-            <TextField
-                label="Google Form link"
-                value={formUrl}
-                type="url"
-                fullWidth
-                disabled={linkLocked}
-                error={Boolean(shown("formUrl"))}
-                helperText={
-                    shown("formUrl") ??
-                    (linkLocked
-                        ? OWNER_LINK_MESSAGE
-                        : "Needed to open. Use the full docs.google.com/forms link so the ID can be filled in.")
-                }
-                onBlur={touch("formUrl")}
-                onChange={(event) => setFormUrl(event.target.value)}
-            />
-            {/https:\/\/(docs\.google\.com\/forms|forms\.gle)/.test(
-                formUrl,
-            ) && (
-                <p className="text-yellow">
-                    Make sure the Google Form doesn’t collect email addresses
-                    and has no file upload questions. File uploads make
-                    applicants sign in to Google, and Google adds their name to
-                    each uploaded file.
-                </p>
-            )}
-            <TextField
-                label="Anonymity ID question (optional)"
-                value={formIdParam}
-                fullWidth
-                placeholder="entry.123456789"
-                disabled={linkLocked}
-                error={Boolean(shown("formIdParam"))}
-                helperText={
-                    shown("formIdParam") ??
-                    "Fills in the student’s Anonymity ID for them. In the form, choose ⋮ › Get pre-filled link, type anything in the ID question, copy the link, and paste the entry.… part here."
-                }
-                onBlur={touch("formIdParam")}
-                onChange={(event) => setFormIdParam(event.target.value)}
-            />
-            <div className="grid gap-6 sm:grid-cols-2">
-                <DateField
-                    label="Opens date (ET)"
-                    value={opens}
-                    onChange={(value) => {
-                        touch("dates")();
-                        withDefaultTime(opens, setOpens, false)(value);
-                    }}
-                    sx={{ width: "100%" }}
-                />
-                <TimeField
-                    label="Opens time (ET)"
-                    value={opens}
-                    // clearing the time keeps the date
-                    onChange={(value) =>
-                        setOpens(value ?? (opens ? startOfDay(opens) : null))
-                    }
-                    sx={{ width: "100%" }}
-                />
-                <DateField
-                    label="Deadline date (ET)"
-                    value={deadline}
-                    onChange={(value) => {
-                        touch("dates")();
-                        withDefaultTime(deadline, setDeadline, true)(value);
-                    }}
-                    sx={{ width: "100%" }}
-                />
-                <TimeField
-                    label="Deadline time (ET)"
-                    value={deadline}
-                    onChange={(value) =>
-                        setDeadline(
-                            value
-                                ? // 11:59 PM means the whole minute
-                                  value.hour() === 23 && value.minute() === 59
-                                    ? value.second(59)
-                                    : value
-                                : deadline
-                                  ? endOfDay(deadline)
-                                  : null,
-                        )
-                    }
-                    sx={{ width: "100%" }}
-                />
-            </div>
-            {shown("dates") && (
-                <p role="alert" className="text-red">
-                    {shown("dates")}
-                </p>
-            )}
-            <p className="text-sm">
-                Type dates as MM/DD/YYYY and times as hh:mm AM, or use the
-                pickers. Times are New York time (ET)
-                {usesNewYorkTime() ? "." : ", not your device’s time zone."} A
-                deadline with no time closes at 11:59:59 PM. Open applications
-                close automatically at the deadline, within about five minutes.
-            </p>
-            {submitted && !valid && (
-                <p role="alert" className="text-yellow">
-                    Fix the highlighted fields before saving.
-                </p>
-            )}
-            <div className="flex flex-wrap items-center gap-3">
-                <AsyncButton disabled={busy} type="submit">
-                    {!app
-                        ? "Create draft"
-                        : status === "draft"
-                          ? "Save draft"
-                          : "Save changes"}
-                </AsyncButton>
-                {status === "draft" && (
-                    <>
-                        <AsyncButton
-                            disabled={busy || Boolean(openReason)}
-                            aria-describedby={
-                                openReason ? `${reasonId}-open` : undefined
+                    <div className="space-y-2">
+                        <SelectField
+                            label="Anonymity"
+                            value={anonymity}
+                            onChange={(value) =>
+                                setAnonymity(value as "hybrid" | "full")
                             }
-                            onClick={() => setConfirm("open")}
-                        >
-                            Open
-                        </AsyncButton>
-                        {app && (
-                            <AsyncButton
-                                color="error"
-                                disabled={busy}
-                                onClick={() => setConfirm("delete")}
-                            >
-                                Delete draft
-                            </AsyncButton>
-                        )}
-                        {openReason && (
-                            <Reason id={`${reasonId}-open`}>
-                                {openReason}
-                            </Reason>
-                        )}
-                    </>
-                )}
-                {status === "open" && (
-                    <AsyncButton
-                        disabled={busy || !valid}
-                        onClick={() => setConfirm("close")}
-                    >
-                        Close
-                    </AsyncButton>
-                )}
-                {status === "closed" && (
-                    <>
-                        <AsyncButton
-                            disabled={busy || Boolean(reopenReason)}
-                            aria-describedby={
-                                reopenReason ? `${reasonId}-reopen` : undefined
-                            }
-                            onClick={() => setConfirm("reopen")}
-                        >
-                            Reopen
-                        </AsyncButton>
-                        {reopenReason && (
-                            <Reason id={`${reasonId}-reopen`}>
-                                {reopenReason}
-                            </Reason>
-                        )}
-                    </>
-                )}
-            </div>
-            {status === "closed" && (
-                <div className="space-y-3 text-sm">
-                    {app?.form_url && (
-                        <p role="note" className="text-yellow">
-                            {FORM_CLOSE_REMINDER}
-                        </p>
-                    )}
-                    <p>
-                        Release results from the Results tab. A closed
-                        application can reopen only with a deadline in the
-                        future, and never after viewer emails have been read.
-                    </p>
-                </div>
-            )}
-            <ContentDialog
-                title={
-                    confirm === "delete"
-                        ? "Delete this draft?"
-                        : confirm === "open"
-                          ? "Open this application?"
-                          : confirm === "reopen"
-                            ? "Reopen this application?"
-                            : "Close this application?"
-                }
-                open={Boolean(confirm)}
-                onClose={() => setConfirm(null)}
-                actions={
-                    <>
-                        <button
-                            type="button"
-                            className={button}
-                            onClick={() => setConfirm(null)}
-                        >
-                            Cancel
-                        </button>
-                        <AsyncButton
-                            color={confirm === "delete" ? "error" : undefined}
-                            disabled={busy}
-                            onClick={async () => {
-                                const done =
-                                    confirm === "delete"
-                                        ? await remove()
-                                        : confirm === "close"
-                                          ? await save(
-                                                "closed",
-                                                `Application closed. ${FORM_CLOSE_REMINDER}`,
-                                            )
-                                          : await save(
-                                                "open",
-                                                confirm === "open"
-                                                    ? "Application opened."
-                                                    : "Application reopened.",
-                                            );
-                                if (done) setConfirm(null);
-                            }}
-                        >
-                            {confirm === "delete"
-                                ? "Delete draft"
-                                : confirm === "open"
-                                  ? "Open now"
-                                  : confirm === "reopen"
-                                    ? "Reopen now"
-                                    : "Close now"}
-                        </AsyncButton>
-                    </>
-                }
-            >
-                {confirm === "delete" ? (
-                    <p>{`${title || "This draft"} will be deleted. This can’t be undone.`}</p>
-                ) : confirm === "close" ? (
-                    <div className="space-y-3">
-                        <p>
-                            Students won’t be able to open the form from Epsilon
-                            any more. You can reopen it later, unless the
-                            deadline passes or viewer emails are read first.
-                        </p>
-                        <p className="text-yellow">{FORM_CLOSE_REMINDER}</p>
+                            options={[
+                                { value: "hybrid", label: "Hybrid anonymity" },
+                                { value: "full", label: "Full anonymity" },
+                            ]}
+                            disabled={status !== "draft"}
+                            fullWidth
+                        />
                     </div>
-                ) : confirm === "open" ? (
-                    <div className="space-y-3">
-                        <p>
-                            Students can apply{" "}
-                            {opens &&
-                            opens.isAfter(
-                                isoToWallClock(new Date().toISOString()),
+                </div>
+                <TextField
+                    label="Summary"
+                    value={summary}
+                    multiline
+                    rows={3}
+                    maxLength={600}
+                    fullWidth
+                    error={Boolean(shown("summary"))}
+                    helperText={shown("summary") ?? `${summary.length}/600`}
+                    onBlur={touch("summary")}
+                    onChange={(event) => setSummary(event.target.value)}
+                />
+                <MarkupEditor
+                    rich
+                    uploadImage={uploadApplyImage}
+                    label="Description"
+                    markdown={description}
+                    onChange={setDescription}
+                    tall
+                />
+                <DroppedNotice markdown={description} />
+                <ColorPicker value={color} onChange={setColor} />
+                <TextField
+                    label="Google Form link"
+                    value={formUrl}
+                    type="url"
+                    fullWidth
+                    disabled={linkLocked}
+                    error={Boolean(shown("formUrl"))}
+                    helperText={
+                        shown("formUrl") ??
+                        (linkLocked ? OWNER_LINK_MESSAGE : undefined)
+                    }
+                    onBlur={touch("formUrl")}
+                    onChange={(event) => setFormUrl(event.target.value)}
+                />
+                <TextField
+                    label="Anonymity ID question (optional)"
+                    value={formIdParam}
+                    fullWidth
+                    placeholder="entry.123456789"
+                    disabled={linkLocked}
+                    error={Boolean(shown("formIdParam"))}
+                    helperText={shown("formIdParam")}
+                    onBlur={touch("formIdParam")}
+                    onChange={(event) => setFormIdParam(event.target.value)}
+                />
+                <div className="grid gap-6 sm:grid-cols-2">
+                    <DateField
+                        label="Opens date (ET)"
+                        value={opens}
+                        onChange={(value) => {
+                            touch("dates")();
+                            withDefaultTime(opens, setOpens, false)(value);
+                        }}
+                        sx={{ width: "100%" }}
+                    />
+                    <TimeField
+                        label="Opens time (ET)"
+                        value={opens}
+                        // clearing the time keeps the date
+                        onChange={(value) =>
+                            setOpens(
+                                value ?? (opens ? startOfDay(opens) : null),
                             )
-                                ? `from ${longDate(wallClockToISO(opens))}`
-                                : "right away"}
+                        }
+                        sx={{ width: "100%" }}
+                    />
+                    <DateField
+                        label="Deadline date (ET)"
+                        value={deadline}
+                        onChange={(value) => {
+                            touch("dates")();
+                            withDefaultTime(deadline, setDeadline, true)(value);
+                        }}
+                        sx={{ width: "100%" }}
+                    />
+                    <TimeField
+                        label="Deadline time (ET)"
+                        value={deadline}
+                        onChange={(value) =>
+                            setDeadline(
+                                value
+                                    ? // 11:59 PM means the whole minute
+                                      value.hour() === 23 &&
+                                      value.minute() === 59
+                                        ? value.second(59)
+                                        : value
+                                    : deadline
+                                      ? endOfDay(deadline)
+                                      : null,
+                            )
+                        }
+                        sx={{ width: "100%" }}
+                    />
+                </div>
+                {shown("dates") && (
+                    <p role="alert" className="text-red">
+                        {shown("dates")}
+                    </p>
+                )}
+                {submitted && !valid && (
+                    <p role="alert" className="text-yellow">
+                        Fix the highlighted fields before saving.
+                    </p>
+                )}
+                <div className="flex flex-wrap items-center gap-3">
+                    <AsyncButton disabled={busy} type="submit">
+                        {!app
+                            ? "Create draft"
+                            : status === "draft"
+                              ? "Save draft"
+                              : "Save changes"}
+                    </AsyncButton>
+                    {status === "draft" && (
+                        <>
+                            <AsyncButton
+                                disabled={busy || Boolean(openReason)}
+                                aria-describedby={
+                                    openReason ? `${reasonId}-open` : undefined
+                                }
+                                onClick={() => setConfirm("open")}
+                            >
+                                Open
+                            </AsyncButton>
+                            {app && (
+                                <AsyncButton
+                                    color="error"
+                                    disabled={busy}
+                                    onClick={() => setConfirm("delete")}
+                                >
+                                    Delete draft
+                                </AsyncButton>
+                            )}
+                            {openReason && (
+                                <Reason id={`${reasonId}-open`}>
+                                    {openReason}
+                                </Reason>
+                            )}
+                        </>
+                    )}
+                    {status === "open" && (
+                        <AsyncButton
+                            disabled={busy || !valid}
+                            onClick={() => setConfirm("close")}
+                        >
+                            Close
+                        </AsyncButton>
+                    )}
+                    {status === "closed" && (
+                        <>
+                            <AsyncButton
+                                disabled={busy || Boolean(reopenReason)}
+                                aria-describedby={
+                                    reopenReason
+                                        ? `${reasonId}-reopen`
+                                        : undefined
+                                }
+                                onClick={() => setConfirm("reopen")}
+                            >
+                                Reopen
+                            </AsyncButton>
+                            {reopenReason && (
+                                <Reason id={`${reasonId}-reopen`}>
+                                    {reopenReason}
+                                </Reason>
+                            )}
+                        </>
+                    )}
+                </div>
+                <ContentDialog
+                    title={
+                        confirm === "delete"
+                            ? "Delete this draft?"
+                            : confirm === "open"
+                              ? "Open this application?"
+                              : confirm === "reopen"
+                                ? "Reopen this application?"
+                                : "Close this application?"
+                    }
+                    open={Boolean(confirm)}
+                    onClose={() => setConfirm(null)}
+                    actions={
+                        <>
+                            <button
+                                type="button"
+                                className={button}
+                                onClick={() => setConfirm(null)}
+                            >
+                                Cancel
+                            </button>
+                            <AsyncButton
+                                color={
+                                    confirm === "delete" ? "error" : undefined
+                                }
+                                disabled={busy}
+                                onClick={async () => {
+                                    const done =
+                                        confirm === "delete"
+                                            ? await remove()
+                                            : confirm === "close"
+                                              ? await save(
+                                                    "closed",
+                                                    `Application closed. ${FORM_CLOSE_REMINDER}`,
+                                                )
+                                              : await save(
+                                                    "open",
+                                                    confirm === "open"
+                                                        ? "Application opened."
+                                                        : "Application reopened.",
+                                                );
+                                    if (done) setConfirm(null);
+                                }}
+                            >
+                                {confirm === "delete"
+                                    ? "Delete draft"
+                                    : confirm === "open"
+                                      ? "Open now"
+                                      : confirm === "reopen"
+                                        ? "Reopen now"
+                                        : "Close now"}
+                            </AsyncButton>
+                        </>
+                    }
+                >
+                    {confirm === "delete" ? (
+                        <p>{`${title || "This draft"} will be deleted. This can’t be undone.`}</p>
+                    ) : confirm === "close" ? (
+                        <div className="space-y-3">
+                            <p className="text-yellow">{FORM_CLOSE_REMINDER}</p>
+                        </div>
+                    ) : confirm === "open" ? (
+                        <div className="space-y-3">
+                            <p>
+                                Students can apply{" "}
+                                {opens &&
+                                opens.isAfter(
+                                    isoToWallClock(new Date().toISOString()),
+                                )
+                                    ? `from ${longDate(wallClockToISO(opens))}`
+                                    : "right away"}
+                                {deadline
+                                    ? ` until ${longDate(wallClockToISO(deadline))}`
+                                    : ""}
+                                . Any unsaved edits are saved too.
+                            </p>
+                            <p>
+                                The URL slug and the anonymity setting can’t
+                                change once it’s open.
+                            </p>
+                        </div>
+                    ) : (
+                        <p>
+                            Students can apply again
                             {deadline
                                 ? ` until ${longDate(wallClockToISO(deadline))}`
                                 : ""}
                             . Any unsaved edits are saved too.
                         </p>
-                        <p>
-                            The URL slug and the anonymity setting can’t change
-                            once it’s open.
-                        </p>
-                    </div>
-                ) : (
-                    <p>
-                        Students can apply again
-                        {deadline
-                            ? ` until ${longDate(wallClockToISO(deadline))}`
-                            : ""}
-                        . Any unsaved edits are saved too.
-                    </p>
-                )}
-            </ContentDialog>
-        </form>
+                    )}
+                </ContentDialog>
+            </form>
+        </>
     );
 }

@@ -9,3 +9,9 @@ export const opensNewTab = (href: string) => !SAME_SITE.test(href);
 // page and card headings sit above, so markdown starts at h3
 export const shiftedHeading = (level: number) =>
     `h${Math.min(6, Math.max(1, level) + 2)}`;
+
+export {
+    unwrapAligned,
+    safeStyle,
+    videoEmbed,
+} from "../../../components/markup/richMarkdown";

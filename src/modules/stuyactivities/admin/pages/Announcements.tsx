@@ -1,3 +1,4 @@
+import { uploadAnnouncementImage } from "../../../../components/markup/uploadImage";
 import { useSnackbar } from "notistack";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Dayjs } from "dayjs";
@@ -406,6 +407,8 @@ const Announcements = () => {
                         placeholder="Write an announcement"
                         submitVerb={editing ? "save" : "post"}
                         tall
+                        rich
+                        uploadImage={uploadAnnouncementImage}
                     />
                     {/* the date and buttons share a row, wrapping on phones */}
                     <div className="mt-4 flex flex-wrap items-center gap-2">

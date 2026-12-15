@@ -33,11 +33,12 @@ const OPPORTUNITIES_ITEMS = [
 
 const APPLY_ITEMS = [
     { label: "Applications", path: "/apply" },
-    { label: "Disclosures", path: "/apply/disclosures" },
+    { label: "FAQs", path: "/apply/disclosures" },
 ];
 
-// matches the paragraph text these links used to be, without the link underline;
-// the current page is shown brighter, as before
+// the current page is brighter, with a bar drawn outside the box so nothing moves
+const CURRENT_BAR =
+    "relative before:absolute before:inset-x-0 before:bottom-[-5px] before:h-0.5 before:rounded-full before:bg-beige";
 const ITEM_CLASS =
     "important touch-target whitespace-nowrap rounded-sm text-[0.9rem] leading-[1.2rem] no-underline transition-opacity focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1";
 
@@ -62,10 +63,9 @@ const SubNavBar: FC = () => {
         ? "/opportunities/admin"
         : isOnApplyPage
           ? "/apply/admin"
-          : "/admin";
-    // only full admins publish bulletins
+          : "/stuyactivities/admin";
     const adminLink = isOnOpportunitiesPage
-        ? user.permission === "ADMIN" && {
+        ? hasPermission(user, "ADMIN", "OPPORTUNITIES") && {
               label: "Opportunities Admin",
               path: adminPath,
           }
@@ -74,7 +74,7 @@ const SubNavBar: FC = () => {
                 label: "Admin",
                 path: adminPath,
             }
-          : getLinks(user).some((link) => link.to.startsWith("/admin/"))
+          : getLinks(user, "clubs").length
             ? { label: "Admin Panel", path: adminPath }
             : hasPermission(user, "APPLICATIONS") && {
                   label: "SU Apply Admin",
@@ -120,7 +120,7 @@ const SubNavBar: FC = () => {
                     const isCurrent = location.pathname === path;
                     const className = `${ITEM_CLASS} ${
                         isCurrent
-                            ? "text-typography-1"
+                            ? `font-semibold text-typography-1 ${CURRENT_BAR}`
                             : "text-typography-2 hover:text-typography-1"
                     }`;
                     return external ? (
@@ -152,21 +152,25 @@ const SubNavBar: FC = () => {
                 })}
 
                 {adminLink && (
+                    <span
+                        className="w-px self-stretch bg-divider"
+                        aria-hidden="true"
+                    />
+                )}
+                {adminLink && (
                     <Link
                         to={adminLink.path}
                         onFocus={revealOnKeyboardFocus}
                         // the admin page opens on one of its sub-pages
                         aria-current={isAdminPage ? "page" : undefined}
-                        // a thin bar under it marks the admin pages; it is
-                        // drawn outside the box so nothing moves
-                        className={`${ITEM_CLASS} inline-flex gap-1 text-yellow ${
+                        className={`${ITEM_CLASS} group inline-flex gap-1 ${
                             isAdminPage
-                                ? "relative before:absolute before:inset-x-0 before:bottom-[-3px] before:h-0.5 before:bg-current"
-                                : ""
+                                ? `font-semibold text-typography-1 ${CURRENT_BAR}`
+                                : "text-typography-2 hover:text-typography-1"
                         }`}
                     >
                         <i
-                            className="bx bx-shield text-base leading-[1.2rem]"
+                            className="bx bx-shield text-base leading-[1.2rem] text-yellow"
                             aria-hidden="true"
                         />
                         <span>{adminLink.label}</span>

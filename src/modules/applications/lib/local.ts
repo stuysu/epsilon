@@ -226,3 +226,7 @@ export const timeOnly = (value: string | Date) =>
         timeStyle: "short",
         timeZone: ET,
     }).format(new Date(value))} ET`;
+
+// the same deadline wording everywhere: "Closes …" while open, then "Deadline …"
+export const deadlineText = (deadline: string, open: boolean) =>
+    `${open ? "Closes" : "Deadline"} ${longDate(deadline)}`;

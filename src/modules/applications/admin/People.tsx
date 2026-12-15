@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AsyncButton from "../../../components/ui/buttons/AsyncButton";
 import { SUPABASE_URL } from "../../../config/constants";
@@ -6,8 +6,15 @@ import { supabase } from "../../../lib/supabaseClient";
 import ContentDialog from "../../../components/ui/overlays/ContentDialog";
 import { downloadCsv } from "../../../utils/csv";
 import { EmailFailure, readEmailResponse } from "./email-response";
-import { button, LoadError, PageLoading } from "../components/common";
+import {
+    sectionHeading,
+    button,
+    focus,
+    LoadError,
+    PageLoading,
+} from "../components/common";
 import { dayDate } from "../lib/local";
+import { TONE_TEXT } from "../components/tones";
 import {
     ActionError,
     fetchAll,
@@ -36,8 +43,6 @@ type Lockout = {
     email: string;
     attempts: number;
 };
-const purposeLabel = (purpose: string) =>
-    ({ result: "Viewed result" })[purpose] ?? purpose;
 const decisionLabel = (decision: string | null) =>
     decision === "accepted"
         ? "Accepted"
@@ -50,6 +55,44 @@ const VIEWER_ERRORS = {
     "available after the application closes":
         "Viewer emails are available after the application closes.",
 };
+// a section that opens and closes from its heading
+function Collapsible({
+    title,
+    count,
+    action,
+    children,
+}: {
+    title: string;
+    count: number;
+    action?: ReactNode;
+    children: ReactNode;
+}) {
+    return (
+        <div className="relative">
+            <details open className="group">
+                <summary
+                    className={`flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-sm [&::-webkit-details-marker]:hidden ${focus}`}
+                >
+                    <i
+                        className="bx bx-chevron-right text-xl text-typography-2 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                        aria-hidden="true"
+                    />
+                    <h3 className={sectionHeading}>
+                        {title}{" "}
+                        {count > 0 && (
+                            <span className="ml-1 text-base font-medium text-typography-2">
+                                {count}
+                            </span>
+                        )}
+                    </h3>
+                </summary>
+                <div className="mt-4">{children}</div>
+            </details>
+            {action && <div className="absolute right-0 top-0">{action}</div>}
+        </div>
+    );
+}
+
 export default function People() {
     const { application, reload: reloadWorkspace } = useWorkspace();
     const { busy, run } = useAction();
@@ -193,12 +236,11 @@ export default function People() {
     };
     const exportCsv = () =>
         downloadCsv(`${application.slug}-people.csv`, [
-            ["First name", "Last name", "Email", "Action", "Decision"],
+            ["First name", "Last name", "Email", "Decision"],
             ...data.people.map((person) => [
                 person.first_name,
                 person.last_name,
                 person.email,
-                purposeLabel(person.purpose),
                 decisionLabel(person.decision),
             ]),
         ]);
@@ -208,19 +250,13 @@ export default function People() {
         <div className="space-y-7">
             {!released && data.counts && (
                 <section className="space-y-3 rounded-xl border border-divider p-6">
-                    <h3 className="text-xl">Who viewed results</h3>
-                    <p>
-                        Names stay hidden until results are released. After
-                        that, this page lists everyone who viewed their result,
-                        with their decision. Status checks don’t show here. It
-                        never shows which ID anyone used or when they looked.
-                    </p>
+                    <h3 className={`${sectionHeading}`}>Viewed Results</h3>
                     <ul className="list-disc space-y-1 pl-5">
                         <li>
                             {data.counts.submitted} submitted IDs imported (
                             <Link
                                 className="text-typography-1 underline underline-offset-4"
-                                to={`/apply/admin/${application.id}/submissions`}
+                                to={`/apply/admin/${application.id}/applicants`}
                             >
                                 Submissions
                             </Link>
@@ -242,75 +278,80 @@ export default function People() {
             )}
             {released && (
                 <>
-                    <div className="flex flex-wrap items-center gap-4">
-                        <h3 className="text-xl">Who viewed results</h3>
-                        <button
-                            className={button}
-                            onClick={exportCsv}
-                            disabled={!data.people.length}
-                        >
-                            Export CSV
-                        </button>
-                    </div>
-                    {data.people.length ? (
-                        <div
-                            className="overflow-x-auto rounded-xl border border-divider"
-                            role="region"
-                            aria-label="Who viewed results"
-                            tabIndex={0}
-                        >
-                            <table className="w-full min-w-[600px] text-left text-sm">
-                                <thead>
-                                    <tr>
-                                        {[
-                                            "Name",
-                                            "Email",
-                                            "Action",
-                                            "Decision",
-                                        ].map((title) => (
-                                            <th
-                                                key={title}
-                                                className="p-4"
-                                                scope="col"
-                                            >
-                                                {title}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data.people.map((person, index) => (
-                                        <tr
-                                            className="border-t border-divider"
-                                            key={`${person.user_id}-${person.purpose}-${index}`}
-                                        >
-                                            <td className="p-4">
-                                                {name(person)}
-                                            </td>
-                                            <td className="p-4">
-                                                {person.email}
-                                            </td>
-                                            <td className="p-4">
-                                                {purposeLabel(person.purpose)}
-                                            </td>
-                                            <td className="p-4">
-                                                {decisionLabel(person.decision)}
-                                            </td>
+                    <Collapsible
+                        title="Viewed Results"
+                        count={data.people.length}
+                        action={
+                            data.people.length > 0 && (
+                                <button
+                                    type="button"
+                                    className={button}
+                                    onClick={exportCsv}
+                                >
+                                    <i
+                                        className="bx bx-download text-base"
+                                        aria-hidden="true"
+                                    />
+                                    Export CSV
+                                </button>
+                            )
+                        }
+                    >
+                        {data.people.length ? (
+                            <div
+                                className="relative overflow-x-auto rounded-xl border border-divider"
+                                role="region"
+                                aria-label="Viewed Results"
+                                tabIndex={0}
+                            >
+                                <table className="w-full min-w-[600px] text-left text-sm">
+                                    <thead>
+                                        <tr>
+                                            {["Name", "Email", "Decision"].map(
+                                                (title) => (
+                                                    <th
+                                                        key={title}
+                                                        className="p-4"
+                                                        scope="col"
+                                                    >
+                                                        {title}
+                                                    </th>
+                                                ),
+                                            )}
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    ) : (
-                        <p>Nobody has viewed a result yet.</p>
-                    )}
-                    <section className="space-y-4">
-                        <h3 className="text-xl">Locked out of results</h3>
-                        <p>
-                            After 10 IDs that aren’t in the results, an account
-                            can’t try any more. Reset it once you’ve checked
-                            with the student.
-                        </p>
+                                    </thead>
+                                    <tbody>
+                                        {data.people.map((person, index) => (
+                                            <tr
+                                                className="border-t border-divider"
+                                                key={`${person.user_id}-${person.purpose}-${index}`}
+                                            >
+                                                <td className="p-4">
+                                                    {name(person)}
+                                                </td>
+                                                <td className="p-4">
+                                                    {person.email}
+                                                </td>
+                                                <td
+                                                    className={`p-4 ${person.decision === "accepted" ? TONE_TEXT.green : person.decision === "rejected" ? TONE_TEXT.red : ""}`}
+                                                >
+                                                    {decisionLabel(
+                                                        person.decision,
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p>Nobody has viewed a result yet.</p>
+                        )}
+                    </Collapsible>
+                    <Collapsible
+                        title="Locked Out"
+                        count={data.lockouts.length}
+                    >
                         {data.lockouts.length ? (
                             <ul className="divide-y divide-divider rounded-xl border border-divider">
                                 {data.lockouts.map((lockout) => (
@@ -341,12 +382,12 @@ export default function People() {
                         ) : (
                             <p>No accounts are locked out.</p>
                         )}
-                    </section>
+                    </Collapsible>
                 </>
             )}
             {application.anonymity === "hybrid" && (
                 <section className="space-y-6 rounded-xl border border-divider bg-layer-1 p-6">
-                    <h3 className="text-xl">Hybrid viewers</h3>
+                    <h3 className={`${sectionHeading}`}>Hybrid Viewers</h3>
                     {viewersHidden ? (
                         <p>
                             Viewer emails are available after the application
@@ -354,13 +395,6 @@ export default function People() {
                         </p>
                     ) : !readEmails ? (
                         <>
-                            <p>
-                                Everyone who opened Apply Now is on this list,
-                                not only applicants.{" "}
-                                {application.viewers_read_at
-                                    ? `They were first read on ${dayDate(application.viewers_read_at)}, so the application can’t reopen.`
-                                    : "Once anyone reads these emails, the application can’t reopen."}
-                            </p>
                             <AsyncButton
                                 disabled={busy}
                                 onClick={() =>
@@ -413,11 +447,6 @@ export default function People() {
                                 }}
                             >
                                 <h4>Email viewers</h4>
-                                <p>
-                                    {localDryRun
-                                        ? "The local email function runs in dry-run mode. No real email will be sent."
-                                        : "Email delivery follows the site operator’s server configuration."}
-                                </p>
                                 <TextField
                                     label="Email subject"
                                     value={subject}
@@ -469,9 +498,8 @@ export default function People() {
                             : `Sent to ${emailFailure.sent} people, then failed at batch ${emailFailure.failed_batch}.`}
                     </p>
                     <p>
-                        The same email can’t be sent twice, and viewers can be
-                        emailed once every 10 minutes. To reach the rest, copy
-                        the emails and send it from your own mail.
+                        Each email can be sent once, at most every 10 minutes.
+                        Copy the list to send the rest yourself.
                     </p>
                 </div>
             )}

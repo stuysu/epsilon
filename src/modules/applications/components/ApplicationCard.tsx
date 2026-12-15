@@ -7,12 +7,13 @@ import {
     closesSoon,
     isOpen,
     longDate,
+    deadlineText,
     opensLater,
     resultsReleased,
 } from "../lib/local";
-import { DateColumn, focus } from "./common";
-import StatusPill from "./StatusPill";
-import ProgressDots from "./ProgressDots";
+import { focus } from "./common";
+import { ApplicationIcon, edge } from "./colors";
+import StatusPill, { pillText } from "./StatusPill";
 // closed cards keep only news from after closing; results replace it
 function currentUpdate(
     application: ApplicationListing,
@@ -26,6 +27,7 @@ function currentUpdate(
         ? latest
         : undefined;
 }
+// one row in the list, like the old site: color edge, title, deadline, type
 export default function ApplicationCard({
     application,
     state,
@@ -37,42 +39,47 @@ export default function ApplicationCard({
     latest?: Broadcast;
 }) {
     const titleId = useId();
-    const detailsId = useId();
-    const update = state.note ?? currentUpdate(application, latest)?.title;
-    const early = closedEarly(application);
+    const note = state.note ?? currentUpdate(application, latest)?.title;
+    // "Action Needed" twice says nothing new
+    const update =
+        note && note.toLowerCase() !== pillText(state.pill).toLowerCase()
+            ? note
+            : undefined;
+    const soon = closesSoon(application);
     return (
         <Link
             to={state.href}
             aria-labelledby={titleId}
-            aria-describedby={detailsId}
-            className={`group flex min-h-[343px] gap-4 rounded-[10px] border border-divider bg-layer-1 p-6 text-typography-1 no-underline hover:border-beige sm:gap-[45px] sm:px-7 sm:pb-8 sm:pt-[33px] ${focus}`}
+            className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-l-4 border-divider bg-layer-1 px-5 py-4 text-typography-1 no-underline hover:border-beige ${focus}`}
+            style={edge(application.color)}
         >
-            <DateColumn
-                date={application.opens_at ?? application.created_at}
-                label={opensLater(application) ? "Opens" : "Opened"}
-            />
-            <div className="flex min-w-0 flex-1 flex-col">
-                <p className="mb-2 text-[13px] font-medium text-typography-2">
-                    {application.organizer}
-                </p>
-                <h3
-                    id={titleId}
-                    className="mb-[15px] text-xl font-bold leading-[0.95]"
-                >
+            <ApplicationIcon color={application.color} />
+            <div className="min-w-0 flex-1 space-y-1">
+                <h3 id={titleId} className="text-base font-bold leading-snug">
                     {application.title}
                 </h3>
-                <p className="line-clamp-[8] text-[13px] font-medium leading-[1.3] text-typography-2">
-                    {application.summary}
+                <p className="text-[13px] font-medium text-typography-2">
+                    {opensLater(application) && application.opens_at
+                        ? `Opens ${longDate(application.opens_at)}`
+                        : closedEarly(application)
+                          ? "Closed early"
+                          : application.deadline
+                            ? deadlineText(
+                                  application.deadline,
+                                  isOpen(application),
+                              )
+                            : application.organizer}
+                    {soon && isOpen(application) && (
+                        <span className="text-yellow"> · {soon}</span>
+                    )}
                 </p>
-                {application.deadline && (
-                    <p className="mt-3 text-[13px] font-medium text-typography-2">
-                        {early
-                            ? "Closed early"
-                            : `Deadline: ${longDate(application.deadline)}`}
-                    </p>
-                )}
+                <p className="text-[13px] font-medium text-typography-2">
+                    {application.anonymity === "hybrid"
+                        ? "Hybrid anonymity"
+                        : "Full anonymity"}
+                </p>
                 {update && (
-                    <p className="mt-3 text-[13px] font-medium text-typography-1">
+                    <p className="text-[13px] font-medium text-typography-1">
                         <i
                             className="bx bx-broadcast mr-1.5 text-beige"
                             aria-hidden="true"
@@ -80,39 +87,11 @@ export default function ApplicationCard({
                         Update: {update}
                     </p>
                 )}
-                <div className="mt-auto flex flex-wrap items-center gap-x-[22px] gap-y-3 pt-6">
-                    <span id={detailsId}>
-                        <StatusPill state={state.pill} />
-                    </span>
-                    <ProgressDots step={state.step} />
-                    {closesSoon(application) && (
-                        <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-beige">
-                            <i
-                                className="bx bx-time-five text-base"
-                                aria-hidden="true"
-                            />
-                            {closesSoon(application)}
-                        </span>
-                    )}
-                </div>
+            </div>
+            {/* on phones the pill gets its own line so titles keep their width */}
+            <div className="max-sm:basis-full max-sm:pl-11">
+                <StatusPill state={state.pill} />
             </div>
         </Link>
-    );
-}
-// a placeholder for an unused slot; the count is read out once below the row
-export function EmptySlotCard() {
-    return (
-        <div
-            aria-hidden="true"
-            className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[10px] border border-dashed border-divider p-8 text-center opacity-60 sm:min-h-[343px]"
-        >
-            <i
-                className="bx bx-plus text-2xl text-typography-1"
-                aria-hidden="true"
-            />
-            <p className="text-base font-semibold leading-none text-typography-1">
-                Open slot
-            </p>
-        </div>
     );
 }

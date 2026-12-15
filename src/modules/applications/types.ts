@@ -14,6 +14,7 @@ export type Application = {
     deadline: string | null;
     results_released_at: string | null;
     created_at: string;
+    color: string | null;
 };
 // what list cards need; no description or form link
 export type ApplicationListing = Pick<
@@ -30,6 +31,7 @@ export type ApplicationListing = Pick<
     | "deadline"
     | "results_released_at"
     | "created_at"
+    | "color"
 >;
 export type ApplicationEvent = {
     kind:

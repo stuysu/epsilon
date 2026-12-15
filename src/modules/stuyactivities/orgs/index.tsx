@@ -35,6 +35,7 @@ import { useSnackbar } from "notistack";
 import OrgInspector from "./components/OrgInspector";
 import MyMeetingAttendance from "./pages/MyMeetingAttendance";
 import { SUPPORT_EMAIL } from "../../../config/constants";
+import hasPermission from "../../../utils/hasPermission";
 
 const emptyOrg: OrgContextType = {
     id: -1,
@@ -164,7 +165,7 @@ const OrgRouter = () => {
               (m) => m.active && m.organizations?.url?.toLowerCase() === urlKey,
           );
     const access: OrgAccess =
-        user.permission === "ADMIN" ||
+        hasPermission(user, "ADMIN", "CLUBS") ||
         ["CREATOR", "ADMIN", "ADVISOR"].includes(membership?.role ?? "")
             ? "full"
             : membership

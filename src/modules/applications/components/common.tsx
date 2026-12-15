@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import Skeleton from "../../../components/ui/Skeleton";
 import { useAnonymity } from "../AnonymityContext";
-import { shortDate, longDate } from "../lib/local";
 
 export const focus =
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-beige";
@@ -9,12 +8,14 @@ export const buttonBase = `inline-flex min-h-11 items-center justify-center gap-
 export const button = `${buttonBase} border-divider bg-layer-2 text-typography-1 hover:enabled:bg-layer-3`;
 export const danger = `${buttonBase} border-red bg-transparent text-red hover:enabled:bg-layer-2`;
 export const primary = `${buttonBase} border-beige bg-beige text-bg hover:enabled:brightness-110`;
-export const display = "font-['instrument-serif'] font-normal text-beige";
+export const display = "font-display font-bold text-typography-1";
 export const cta = `apply-cta ${focus}`;
 // Figma "Caption": Inter Medium 13 / 1.3
 export const caption =
     "text-[13px] font-medium leading-[1.3] text-typography-2";
 // neutral underlined text links, as in the design
+// every section heading in Apply
+export const sectionHeading = "text-lg font-bold text-typography-1";
 export const textLink = `text-inherit underline underline-offset-4 ${focus}`;
 export function PageHeading({
     title,
@@ -66,28 +67,6 @@ export function TitleBar({
         </div>
     );
 }
-export function DateColumn({ date, label }: { date: string; label?: string }) {
-    const time = (
-        <time
-            dateTime={date}
-            title={longDate(date)}
-            className="block whitespace-nowrap text-xl font-bold leading-[0.95] tabular-nums text-typography-1 opacity-70"
-        >
-            {shortDate(date)}
-        </time>
-    );
-    // wide enough for 12/31 at this size
-    return (
-        <span className="w-[3.75rem] shrink-0">
-            {label && (
-                <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-typography-2">
-                    {label}
-                </span>
-            )}
-            {time}
-        </span>
-    );
-}
 export function PageLoading() {
     return (
         <div
@@ -121,7 +100,9 @@ export function SetupPrompt({
     next,
     banner = false,
     focusRef,
+    reason = "to follow your applications",
 }: {
+    reason?: string;
     next?: string;
     // a short notice above cards that are still shown
     banner?: boolean;
@@ -142,11 +123,9 @@ export function SetupPrompt({
                 <p>
                     <strong className="text-typography-1">
                         {hasRemoteFile
-                            ? "Reconnect to see your updates."
-                            : "Connect Google Drive to follow your applications."}
-                    </strong>{" "}
-                    Your Anonymity IDs, status checks and results need Google
-                    Drive connected in this tab.
+                            ? `Reconnect ${reason === "to see your result" ? reason : "to see your updates"}.`
+                            : `Connect Google Drive ${reason}.`}
+                    </strong>
                 </p>
                 <Link className={button} to={href}>
                     {label}
@@ -159,15 +138,15 @@ export function SetupPrompt({
             tabIndex={-1}
             className="rounded-xl border border-divider bg-layer-1 p-8 outline-none"
         >
-            <h3 className="mb-3 text-xl">
+            <h3 className={`mb-3 ${sectionHeading}`}>
                 {hasRemoteFile
                     ? "Reconnect Google Drive"
                     : "Set up anonymous applications"}
             </h3>
             <p className="mb-6">
                 {hasRemoteFile
-                    ? "Your anonymity secret is saved in your Google Drive. Connect it in this tab to see your Anonymity IDs and follow your applications."
-                    : "Before you apply, Epsilon saves a private secret in your Google Drive. It turns into a different Anonymity ID for each application, so reviewers never see your name."}
+                    ? "Connect it in this tab to see your Anonymity IDs and results."
+                    : "Epsilon saves a private secret in your Google Drive so reviewers see an Anonymity ID instead of your name."}
             </p>
             <Link className={button} to={href}>
                 {label}

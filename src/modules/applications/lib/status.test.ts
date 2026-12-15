@@ -64,7 +64,7 @@ describe("deriveCardState", () => {
         expect(state).toMatchObject({
             pill: "started",
             step: 1,
-            href: "/apply/spring-committee/status",
+            href: "/apply/spring-committee",
         });
     });
 
@@ -94,7 +94,7 @@ describe("deriveCardState", () => {
             startedLocally: true,
             events: [event("review", "2026-03-04T12:00:00Z", "Review", true)],
         });
-        expect(state).toMatchObject({ pill: "started", step: 1 });
+        expect(state).toMatchObject({ pill: "closed", step: 1 });
     });
 
     it("names the newest targeted update behind an action pill", () => {
@@ -132,7 +132,7 @@ describe("deriveCardState", () => {
         });
         expect(state).toMatchObject({
             pill: "results",
-            href: "/apply/spring-committee/status",
+            href: "/apply/spring-committee",
             note: undefined,
         });
     });
@@ -149,7 +149,7 @@ describe("deriveCardState", () => {
             ).toMatchObject({
                 pill: result,
                 step: 4,
-                href: "/apply/spring-committee/status",
+                href: "/apply/spring-committee",
             });
     });
 

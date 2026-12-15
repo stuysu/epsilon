@@ -4,17 +4,17 @@ import ContentDialog from "../../../components/ui/overlays/ContentDialog";
 import UserContext from "../../../contexts/UserContext";
 import usePageMeta from "../../../utils/usePageMeta";
 import { AnonymityHistoryItem, useAnonymity } from "../AnonymityContext";
-import { useApplication } from "../data";
 import { longDate, safeNext } from "../lib/local";
 import {
     button,
     caption,
     cta,
     danger,
-    PageHeading,
-    textLink,
+    display,
+    focus,
 } from "../components/common";
 import InfoCard from "../components/InfoCard";
+import { BackLink } from "../components/BackLink";
 const messages = {
     popup_blocked:
         "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
@@ -41,10 +41,6 @@ export default function Setup() {
     const next = safeNext(params.get("next"));
     // from "Use a different Google account" on a result
     const pickAccount = params.get("account") === "other";
-    const slug = next.match(/^\/apply\/([a-z0-9-]+)/)?.[1];
-    const { application } = useApplication(
-        slug && slug !== "disclosures" && slug !== "admin" ? slug : undefined,
-    );
     const back = next.replace(/\?.*$/, "");
     const [confirm, setConfirm] = useState(false);
     const [history, setHistory] = useState<AnonymityHistoryItem[] | null>(null);
@@ -78,55 +74,21 @@ export default function Setup() {
     }[lastAction];
     return (
         <div className="mx-auto max-w-3xl px-5 pb-12 sm:px-8">
-            <Link
-                className={`${textLink} ${caption} mt-4 inline-flex`}
-                to={back}
-            >
-                <i className="bx bx-chevron-left mr-1" aria-hidden="true" />
-                Back
-            </Link>
-            <PageHeading title={name} icon="bxl-google" />
+            <div className="pt-5">
+                <BackLink to={back} label="Back" />
+            </div>
+            <h1 className={`${display} mb-6 mt-3 text-center text-3xl`}>
+                {name}
+            </h1>
             <div className="space-y-6 rounded-xl border border-divider bg-layer-1 p-6 sm:p-8">
-                {application && (
-                    <p className="text-typography-1">
-                        {next.endsWith("?apply=1")
-                            ? "You’re connecting to apply to"
-                            : "You’re connecting to follow"}{" "}
-                        <strong>{application.title}</strong>. You’ll go right
-                        back to it afterwards.
-                    </p>
-                )}
-                {returning ? (
-                    <p>
-                        Your anonymity secret is saved in your Google Drive.
-                        Connect Drive to load it in this tab. It stays in this
-                        tab only and is forgotten when you close it.
-                    </p>
-                ) : (
-                    <>
-                        <p>
-                            SU applications are reviewed anonymously. To make
-                            that work, Epsilon creates a private{" "}
-                            <strong className="text-typography-1">
-                                anonymity secret
-                            </strong>
-                            : a random code saved in a file in your own Google
-                            Drive. Epsilon’s servers never see it.
-                        </p>
-                        <p>
-                            For each application, your browser turns the secret
-                            into an 8-character Anonymity ID. You paste that ID
-                            into the application form instead of your name, and
-                            use it later to see your result.
-                        </p>
-                    </>
-                )}
                 <p>
-                    When you continue, a Google window opens. Choose{" "}
+                    {returning
+                        ? "Connect Google Drive to use your Anonymity IDs."
+                        : "Connect Google Drive to get your Anonymity IDs."}{" "}
+                    Pick{" "}
                     <strong className="text-typography-1">{user.email}</strong>{" "}
-                    and allow access to the files Epsilon creates. Epsilon can’t
-                    see anything else in your Drive.{" "}
-                    <Link to="/apply/disclosures">Read the disclosures</Link>.
+                    in the Google window.{" "}
+                    <Link to="/apply/disclosures#google-drive">Why?</Link>
                 </p>
                 {anonymity.lostFile ? (
                     <InfoCard
@@ -209,17 +171,21 @@ export default function Setup() {
                                 )}
                             </div>
                         )}
-                        <details className="rounded-lg border border-divider p-4">
-                            <summary className="cursor-pointer font-bold text-typography-1">
+                        <details className="group rounded-xl border border-divider p-4">
+                            <summary
+                                className={`flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-typography-1 ${focus}`}
+                            >
                                 None of these worked?
+                                <i
+                                    className="bx bx-chevron-down text-xl transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                                    aria-hidden="true"
+                                />
                             </summary>
                             <div className="mt-3 space-y-3">
                                 <p>
-                                    You can start over with a new secret. This
-                                    changes every Anonymity ID you have, so IDs
-                                    you already put into application forms will
-                                    no longer match you, and you won’t be able
-                                    to see those results.
+                                    Starting over changes every Anonymity ID, so
+                                    you’ll lose access to results for
+                                    applications you already submitted.
                                 </p>
                                 <button
                                     className={danger}
@@ -233,7 +199,7 @@ export default function Setup() {
                     </InfoCard>
                 ) : (
                     <button
-                        className={cta}
+                        className={`${cta} w-full sm:w-auto`}
                         disabled={
                             anonymity.busy || anonymity.status === "loading"
                         }
@@ -308,10 +274,8 @@ export default function Setup() {
                 }
             >
                 <p>
-                    Every Anonymity ID changes. IDs from applications you
-                    already started or submitted won’t match you any more, and
-                    you won’t be able to view those results. This can’t be
-                    undone.
+                    Every Anonymity ID changes and you’ll lose access to earlier
+                    results. This can’t be undone.
                 </p>
             </ContentDialog>
         </div>

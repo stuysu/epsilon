@@ -22,6 +22,7 @@ import {
     topNavItems,
 } from "../../../config/routes";
 import Divider from "../Divider";
+import { getLinks } from "../../../modules/stuyactivities/admin/links";
 import Avatar from "../Avatar";
 import useMediaQuery from "../../../utils/useMediaQuery";
 import { useInvites } from "../../../contexts/InvitesProvider";
@@ -215,6 +216,7 @@ const FOCUS_RING_INSET =
 
 const NavBar: FC = () => {
     const user = useContext(UserContext);
+    const siteAdmin = user?.signed_in && getLinks(user, "site").length > 0;
     const inviteCount = useInvites().invites.length;
     const { enqueueSnackbar } = useSnackbar();
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -650,6 +652,30 @@ const NavBar: FC = () => {
                                 </span>
                             </ItemLink>
 
+                            {siteAdmin && (
+                                <ItemLink
+                                    aria-current={
+                                        location.pathname.startsWith("/admin")
+                                            ? "page"
+                                            : undefined
+                                    }
+                                    className={`flex items-center gap-2 py-1 cursor-pointer sm:hover:text-typography-1 transition-colors ${FOCUS_RING} ${
+                                        location.pathname.startsWith("/admin")
+                                            ? "text-typography-1"
+                                            : "text-typography-2"
+                                    }`}
+                                    to="/admin"
+                                    focusable={moreOpen}
+                                    onClick={() => setMoreOpen(false)}
+                                >
+                                    <i
+                                        className="bx bx-shield-quarter"
+                                        aria-hidden="true"
+                                    />
+                                    <span className="important">Admin</span>
+                                </ItemLink>
+                            )}
+
                             <div
                                 className={`flex items-center gap-2 py-1 cursor-pointer text-red sm:hover:brightness-90 transition-[filter,color] ${FOCUS_RING}`}
                                 {...pressable(
@@ -816,6 +842,18 @@ const NavBar: FC = () => {
                                 >
                                     Communications
                                 </ItemLink>
+                                {siteAdmin && (
+                                    <ItemLink
+                                        style={{
+                                            fontVariationSettings: "'wght' 700",
+                                        }}
+                                        className={`block text-[0.9rem] leading-[1.2rem] text-typography-2 cursor-pointer transition-colors sm:hover:text-typography-3 ${FOCUS_RING}`}
+                                        to="/admin"
+                                        focusable={drawerOpen}
+                                    >
+                                        Admin
+                                    </ItemLink>
+                                )}
                                 <Divider />
                                 <p
                                     style={{

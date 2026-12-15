@@ -3,7 +3,10 @@ import {
     allowedImage,
     allowedLink,
     opensNewTab,
+    safeStyle,
     shiftedHeading,
+    unwrapAligned,
+    videoEmbed,
 } from "./markdown";
 
 const PREFIX = "http://127.0.0.1:54321/storage/v1/object/public/apply/";
@@ -60,5 +63,38 @@ describe.skipIf(typeof DOMParser === "undefined")("renderMarkdown", () => {
         expect(html).not.toContain("javascript:");
         expect(html).not.toContain("<script");
         expect(dropped).toHaveLength(2);
+    });
+});
+
+describe("rich formatting", () => {
+    it("opens aligned blocks so the markdown inside is read", () => {
+        expect(
+            unwrapAligned(
+                '<div style="text-align: center">\n  Hi **there**\n</div>',
+            ),
+        ).toBe('\n\n<div data-align="center">\n\nHi **there**\n\n</div>\n\n');
+    });
+    it("keeps only editor colors", () => {
+        expect(safeStyle("color: #E5484D; position: fixed")).toBe(
+            "color: #e5484d",
+        );
+        expect(safeStyle("background-color: #f5d90a55")).toBe(
+            "background-color: #f5d90a55",
+        );
+        expect(safeStyle("color: url(x)")).toBe("");
+    });
+    it("turns video links into privacy-friendly embeds", () => {
+        expect(videoEmbed("https://youtu.be/dQw4w9WgXcQ")).toBe(
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+        );
+        expect(videoEmbed("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe(
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+        );
+        expect(videoEmbed("https://vimeo.com/123456")).toBe(
+            "https://player.vimeo.com/video/123456?dnt=1",
+        );
+        expect(videoEmbed("https://evil.example/youtube.com/watch?v=x")).toBe(
+            null,
+        );
     });
 });

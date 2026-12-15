@@ -21,10 +21,10 @@ import {
 
 // Decision messages are deliberately absent from every listing/detail query.
 export const APPLICATION_COLUMNS =
-    "id,public_id,slug,title,organizer,summary,description_md,form_url,form_id_param,anonymity,status,opens_at,deadline,results_released_at,created_at";
+    "id,public_id,slug,title,organizer,summary,description_md,form_url,form_id_param,anonymity,status,opens_at,deadline,results_released_at,created_at,color";
 // list cards skip the description and form link
 export const LISTING_COLUMNS =
-    "id,public_id,slug,title,organizer,summary,anonymity,status,opens_at,deadline,results_released_at,created_at";
+    "id,public_id,slug,title,organizer,summary,anonymity,status,opens_at,deadline,results_released_at,created_at,color";
 type Target = Pick<ApplicationListing, "id" | "public_id">;
 type Store = {
     events: Record<string, ApplicationEvent[]>;
@@ -36,7 +36,12 @@ type Store = {
     // one request for several cards
     fetchBroadcastsMany: (applications: Target[]) => Promise<void>;
     setResult: (publicId: string, decision: Decision) => void;
+    // the server's account-to-ID links, which work on any device
+    links: Record<string, Link>;
+    fetchLinked: (applications: Target[]) => Promise<void>;
+    linkApplication: (application: Target, anonymityId: string) => void;
 };
+export type Link = { released: boolean; viewed: boolean };
 type Scoped = {
     // getAnonymityId changes whenever the secret does
     owner: unknown;
@@ -63,6 +68,11 @@ export function StudentDataProvider({
         results: {},
     });
     const [broadcasts, setBroadcasts] = useState<Store["broadcasts"]>({});
+    const [linked, setLinked] = useState<{
+        links: Store["links"];
+        events: Store["events"];
+        checkedAt: string | null;
+    }>({ links: {}, events: {}, checkedAt: null });
     const requests = useRef(new WeakMap<object, Map<string, Promise<void>>>());
     const latestOwner = useRef<unknown>(getAnonymityId);
     const lifetime = useRef(0);
@@ -102,6 +112,86 @@ export function StudentDataProvider({
             }),
         [],
     );
+    const linkApplication = useCallback(
+        (application: Target, anonymityId: string) => {
+            void supabase
+                .rpc("link_my_application", {
+                    p_application_id: application.id,
+                    p_anonymity_id: anonymityId,
+                })
+                .then(({ error }) => {
+                    if (error) return;
+                    setLinked((current) =>
+                        current.links[application.public_id]
+                            ? current
+                            : {
+                                  ...current,
+                                  links: {
+                                      ...current.links,
+                                      [application.public_id]: {
+                                          released: false,
+                                          viewed: false,
+                                      },
+                                  },
+                              },
+                    );
+                });
+        },
+        [],
+    );
+    const fetchLinked = useCallback(
+        (applications: Target[]): Promise<void> => {
+            const version = lifetime.current;
+            return dedupe(shared.current, "linked", async () => {
+                const [links, updates] = await Promise.all([
+                    supabase.rpc("get_my_links"),
+                    supabase.rpc("get_my_linked_updates"),
+                ]);
+                if (lifetime.current !== version) return;
+                if (links.error) throw new Error("Unable to load links");
+                const byId = new Map(
+                    applications.map((item) => [item.id, item.public_id]),
+                );
+                const next: Store["links"] = {};
+                const events: Store["events"] = {};
+                for (const row of (links.data ?? []) as ({
+                    application_id: number;
+                } & Link)[]) {
+                    const publicId = byId.get(row.application_id);
+                    if (!publicId) continue;
+                    next[publicId] = {
+                        released: row.released,
+                        viewed: row.viewed,
+                    };
+                    events[publicId] = [];
+                }
+                // over the hourly limit, the links still load without updates
+                for (const row of (updates.data ?? []) as (ApplicationEvent & {
+                    application_id: number;
+                })[]) {
+                    const publicId = byId.get(row.application_id);
+                    if (!publicId || row.is_broadcast) continue;
+                    (events[publicId] ??= []).push({
+                        kind: row.kind,
+                        title: row.title,
+                        body_md: row.body_md,
+                        created_at: row.created_at,
+                        is_broadcast: false,
+                    });
+                }
+                setLinked((current) => ({
+                    links: { ...current.links, ...next },
+                    events: updates.error
+                        ? current.events
+                        : { ...current.events, ...events },
+                    checkedAt: updates.error
+                        ? current.checkedAt
+                        : new Date().toISOString(),
+                }));
+            });
+        },
+        [dedupe],
+    );
     const fetchEvents = useCallback(
         (application: Target): Promise<void> => {
             const owner = getAnonymityId;
@@ -114,6 +204,7 @@ export function StudentDataProvider({
                 async () => {
                     const id = await getAnonymityId(application.public_id);
                     if (stale()) return;
+                    linkApplication(application, id);
                     const { data, error } = await supabase.rpc(
                         "get_my_application_events",
                         {
@@ -144,7 +235,7 @@ export function StudentDataProvider({
                 },
             );
         },
-        [getAnonymityId, dedupe, update],
+        [getAnonymityId, dedupe, update, linkApplication],
     );
     const fetchBroadcasts = useCallback(
         (application: Target): Promise<void> => {
@@ -223,14 +314,28 @@ export function StudentDataProvider({
     return (
         <Context.Provider
             value={{
-                events: current.events,
-                checkedAt: current.checkedAt,
+                // what this tab checked with the ID wins over the server's copy
+                events: { ...linked.events, ...current.events },
+                checkedAt: {
+                    ...(linked.checkedAt
+                        ? Object.fromEntries(
+                              Object.keys(linked.events).map((key) => [
+                                  key,
+                                  linked.checkedAt as string,
+                              ]),
+                          )
+                        : {}),
+                    ...current.checkedAt,
+                },
                 broadcasts,
                 results: current.results,
                 fetchEvents,
                 fetchBroadcasts,
                 fetchBroadcastsMany,
                 setResult,
+                links: linked.links,
+                fetchLinked,
+                linkApplication,
             }}
         >
             {children}

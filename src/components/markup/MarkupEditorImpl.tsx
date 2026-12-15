@@ -1,3 +1,4 @@
+import { useSnackbar } from "notistack";
 import {
     BlockTypeSelect,
     BoldItalicUnderlineToggles,
@@ -11,6 +12,7 @@ import {
     StrikeThroughSupSubToggles,
     UndoRedo,
     headingsPlugin,
+    imagePlugin,
     linkDialogPlugin,
     linkPlugin,
     listsPlugin,
@@ -25,14 +27,16 @@ import { useContext, useMemo, useState } from "react";
 import { ThemeContext } from "../../contexts/ThemeProvider";
 import type { MarkupEditorProps } from "./MarkupEditor";
 import { listCommandsPlugin } from "./listCommands";
+import { RichTools, alignmentPlugin } from "./richTools";
 
 // The editor's parser reads "<" as MDX, so older plain-text posts like
 // "a < b", "<3" or "<https://...>" fail to load. Bare "<" is escaped and
 // autolinks become regular links; escapes, code spans, <u>/<mark> and the
-// <...> link targets the editor writes are left alone.
+// <...> link targets the editor writes are left alone, as are the color spans
+// and alignment blocks rich editors write.
 const escapeForEditor = (text: string) =>
     text.replace(
-        /\\[\s\S]|(`+)[\s\S]*?\1|\]\(<[^>\n]*>|<([a-z][a-z0-9+.-]*:[^\s<>]*)>|<([^\s<>@]+@[^\s<>]+)>|<\/?(?:u|mark)>|</gi,
+        /\\[\s\S]|(`+)[\s\S]*?\1|\]\(<[^>\n]*>|<([a-z][a-z0-9+.-]*:[^\s<>]*)>|<([^\s<>@]+@[^\s<>]+)>|<\/?(?:u|mark)>|<span style="[^"<>]*">|<\/span>|<div style="text-align: ?[a-z]+;?">|<\/div>|</gi,
         (match, _ticks, url?: string, email?: string) => {
             if (url) return `[${url}](${url})`;
             if (email) return `[${email}](mailto:${email})`;
@@ -56,11 +60,14 @@ const MarkupEditorImpl = ({
     placeholder,
     ariaLabel,
     tall = false,
+    rich = false,
+    uploadImage,
 }: MarkupEditorProps) => {
     const { effectiveMode } = useContext(ThemeContext);
     const name = ariaLabel ?? placeholder ?? "Text editor";
     const [initial] = useState(() => escapeForEditor(markdown));
     const [fallback, setFallback] = useState<string>();
+    const { enqueueSnackbar } = useSnackbar();
 
     const plugins = useMemo(
         () => [
@@ -73,6 +80,28 @@ const MarkupEditorImpl = ({
             tablePlugin(),
             thematicBreakPlugin(),
             markdownShortcutPlugin(),
+            // every editor reads aligned text, even without the buttons
+            alignmentPlugin(),
+            ...(uploadImage
+                ? [
+                      imagePlugin({
+                          imageUploadHandler: async (file) => {
+                              try {
+                                  return await uploadImage(file);
+                              } catch (error) {
+                                  enqueueSnackbar(
+                                      error instanceof Error
+                                          ? error.message
+                                          : "We couldn’t upload this image.",
+                                      { variant: "error" },
+                                  );
+                                  throw error;
+                              }
+                          },
+                          disableImageResize: true,
+                      }),
+                  ]
+                : []),
             toolbarPlugin({
                 toolbarContents: () => (
                     <>
@@ -84,15 +113,24 @@ const MarkupEditorImpl = ({
                             options={["Strikethrough"]}
                         />
                         <HighlightToggle />
+                        {rich && <RichTools.Inline />}
                         <Separator />
+                        {rich && <RichTools.Blocks />}
                         <ListsToggle />
+                        {rich && <RichTools.Indent />}
+                        <Separator />
                         <CreateLink />
+                        {uploadImage && <RichTools.Image />}
+                        {rich && <RichTools.Video />}
                         <InsertTable />
                         <InsertThematicBreak />
+                        {rich && <RichTools.Clear />}
                     </>
                 ),
             }),
         ],
+        // the toolbar is fixed for the editor's life
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         [],
     );
 

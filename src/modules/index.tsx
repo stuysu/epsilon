@@ -187,8 +187,12 @@ const Pages = () => {
                                     Component={Support}
                                 />
                                 <Route
+                                    path={"/stuyactivities/admin/*"}
+                                    element={<AdminRouter area="clubs" />}
+                                />
+                                <Route
                                     path={"/admin/*"}
-                                    Component={AdminRouter}
+                                    element={<AdminRouter area="site" />}
                                 />
                                 <Route
                                     path={"/opportunities/*"}

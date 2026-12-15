@@ -1,27 +1,37 @@
 import { CardState } from "../lib/status";
+import { TONE, pill } from "./tones";
+const {
+    green: GREEN,
+    orange: ORANGE,
+    blue: BLUE,
+    beige: BEIGE,
+    gray: GRAY,
+} = TONE;
 const states = {
-    apply: { text: "Apply Now", icon: "" },
-    opens: { text: "Opening Soon", icon: "bx-time-five" },
-    closed: { text: "Closed", icon: "bx-lock-alt" },
-    results: { text: "Results Out", icon: "bx-envelope-open" },
-    started: { text: "Started", icon: "bx-pencil" },
-    applied: { text: "Applied", icon: "bx-check" },
-    action: { text: "Action Needed", icon: "bx-error" },
-    update: { text: "Status Update", icon: "bx-info-circle" },
-    accepted: { text: "Accepted", icon: "bx-check-circle" },
-    rejected: { text: "Not Selected", icon: "bx-x-circle" },
+    apply: { text: "Apply Now", icon: "", tone: GREEN },
+    opens: { text: "Opening Soon", icon: "bx-time-five", tone: GRAY },
+    closed: { text: "Closed", icon: "bx-lock-alt", tone: GRAY },
+    results: { text: "Results Out", icon: "bx-envelope-open", tone: BLUE },
+    started: { text: "Started", icon: "bx-pencil", tone: BEIGE },
+    applied: { text: "Applied", icon: "bx-check", tone: BEIGE },
+    action: { text: "Action Needed", icon: "bx-error", tone: ORANGE },
+    update: { text: "Status Update", icon: "bx-info-circle", tone: BLUE },
+    accepted: { text: "Accepted", icon: "bx-check-circle", tone: GREEN },
+    rejected: { text: "Not Selected", icon: "bx-x-circle", tone: GRAY },
 };
-export default function StatusPill({ state }: { state: CardState["pill"] }) {
-    const { text, icon } = states[state];
+export const pillText = (state: CardState["pill"]) => states[state].text;
+export default function StatusPill({
+    state,
+    label,
+}: {
+    state: CardState["pill"];
+    label?: string;
+}) {
+    const { icon, tone } = states[state];
+    const text = label ?? states[state].text;
     return (
-        // smaller below sm so it fits a phone-width card
-        <span className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-beige px-3 py-2 text-base font-bold leading-[0.95] text-beige sm:h-[54px] sm:gap-2.5 sm:whitespace-nowrap sm:px-[21px] sm:py-0 sm:text-xl">
-            {icon && (
-                <i
-                    className={`bx ${icon} text-xl sm:text-2xl`}
-                    aria-hidden="true"
-                />
-            )}
+        <span className={`${pill} max-w-full sm:whitespace-nowrap ${tone}`}>
+            {icon && <i className={`bx ${icon} text-sm`} aria-hidden="true" />}
             {text}
         </span>
     );

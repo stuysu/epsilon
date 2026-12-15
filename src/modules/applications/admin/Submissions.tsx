@@ -1,12 +1,20 @@
 import { useCallback, useMemo, useRef, useState } from "react";
+import MarkupEditor from "../../../components/markup/MarkupEditor";
 import SelectField from "../../../components/ui/input/SelectField";
 import AsyncButton from "../../../components/ui/buttons/AsyncButton";
 import ItemList from "../../../components/ui/lists/ItemList";
 import ContentDialog from "../../../components/ui/overlays/ContentDialog";
 import { supabase } from "../../../lib/supabaseClient";
 import { longDate } from "../lib/local";
-import { button, LoadError, PageLoading } from "../components/common";
+import {
+    sectionHeading,
+    button,
+    focus,
+    LoadError,
+    PageLoading,
+} from "../components/common";
 import { guessIdColumn, hasLink, parseIdPaste, readTable } from "./table";
+import { Timeline, TimelineItem } from "../components/Timeline";
 import {
     ActionError,
     fetchAll,
@@ -16,6 +24,7 @@ import {
     useAction,
     useAdminLoad,
     useWorkspace,
+    uploadApplyImage,
 } from "./shared";
 const kindLabels = {
     submitted: "Application Submitted",
@@ -54,7 +63,7 @@ function reportText(report: Report) {
     return `${parts.join(", ")}.`;
 }
 const LINK_MESSAGE =
-    "Messages sent to specific IDs can’t include links, since a link made for one student could show who they are. Post links as a broadcast update to everyone instead.";
+    "Messages to specific IDs can’t include links, since a link could identify the student. Use a broadcast instead.";
 const IMPORT_ERRORS = {
     "can’t include links": LINK_MESSAGE,
     "can't include links": LINK_MESSAGE,
@@ -83,12 +92,6 @@ function SheetImport({
     const parsed = parseIdPaste(values.join("\n"));
     return (
         <div className="space-y-4">
-            <p className="text-sm">
-                In the form’s Responses tab, open the linked sheet and choose
-                File › Download › Comma-separated values. Upload that file,
-                paste its contents, or copy the columns straight from the sheet
-                and paste them here.
-            </p>
             <label className="block space-y-2">
                 <span className="text-sm">Response sheet file (CSV)</span>
                 <input
@@ -171,6 +174,72 @@ function SheetImport({
         </div>
     );
 }
+// why a button is unavailable, read out with it
+function Reason({ id, children }: { id: string; children: string }) {
+    if (!children) return null;
+    return (
+        <p id={id} className="text-sm text-typography-2">
+            {children}
+        </p>
+    );
+}
+
+// what the student sees; their email only names the application and links here
+function MessagePreview({
+    appTitle,
+    title,
+    body,
+    highlight = false,
+    broadcast = false,
+}: {
+    appTitle: string;
+    title: string;
+    body: string;
+    highlight?: boolean;
+    broadcast?: boolean;
+}) {
+    if (!title.trim()) return null;
+    return (
+        <details className="group rounded-lg border border-divider">
+            <summary
+                className={`flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 font-semibold text-typography-1 ${focus}`}
+            >
+                <i
+                    className="bx bx-chevron-right text-lg text-typography-2 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                    aria-hidden="true"
+                />
+                Preview
+            </summary>
+            <div className="space-y-5 border-t border-divider p-4">
+                <div className="space-y-1 text-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-typography-2">
+                        Email
+                    </p>
+                    <p className="text-typography-1">
+                        Update on your application: {appTitle}
+                    </p>
+                </div>
+                <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-typography-2">
+                        On Epsilon
+                    </p>
+                    <Timeline>
+                        <TimelineItem
+                            date={new Date().toISOString()}
+                            title={title.trim()}
+                            body={body.trim() || undefined}
+                            tag={
+                                broadcast ? "Sent to all applicants" : undefined
+                            }
+                            highlight={highlight}
+                        />
+                    </Timeline>
+                </div>
+            </div>
+        </details>
+    );
+}
+
 export default function Submissions() {
     const { application } = useWorkspace();
     const [raw, setRaw] = useState("");
@@ -185,6 +254,8 @@ export default function Submissions() {
     const [messageBody, setMessageBody] = useState("");
     const [broadcastTitle, setBroadcastTitle] = useState("");
     const [broadcastBody, setBroadcastBody] = useState("");
+    // bumped to clear the editors after sending
+    const [sent, setSent] = useState(0);
     const [confirmBroadcast, setConfirmBroadcast] = useState(false);
     const [deleting, setDeleting] = useState<Event | null>(null);
     const [report, setReport] = useState<Report | null>(null);
@@ -192,7 +263,7 @@ export default function Submissions() {
     const [lastImport, setLastImport] = useState<LastImport | null>(null);
     const [leftover, setLeftover] = useState<string[]>([]);
     const [confirmUndo, setConfirmUndo] = useState(false);
-    const { busy, run } = useAction();
+    const { busy, run } = useAction({ notify: true });
     const loader = useCallback(
         () =>
             fetchAll<Event>((from, to) =>
@@ -284,7 +355,7 @@ export default function Submissions() {
     const broadcasts = list.filter((event) => !event.anonymity_id);
     const eventTable = (rows: Event[], label: string, showId: boolean) => (
         <div
-            className="max-h-96 overflow-auto rounded-xl border border-divider"
+            className="relative max-h-96 overflow-auto rounded-xl border border-divider"
             role="region"
             aria-label={label}
             tabIndex={0}
@@ -370,26 +441,26 @@ export default function Submissions() {
                         });
                     }}
                 >
-                    <p className="text-sm">
-                        Add the IDs from the form’s responses, so each student
-                        sees “{kindLabels.submitted}” when they check.
-                    </p>
                     <div
                         role="group"
                         aria-label="Where the IDs come from"
-                        className="flex flex-wrap gap-3"
+                        className="grid grid-cols-2 gap-1 rounded-xl border border-divider bg-layer-2 p-1 sm:inline-grid"
                     >
                         {(
                             [
                                 ["paste", "Paste IDs"],
-                                ["sheet", "Import from response sheet"],
+                                ["sheet", "Response sheet"],
                             ] as const
                         ).map(([value, label]) => (
                             <button
                                 key={value}
                                 type="button"
                                 aria-pressed={source === value}
-                                className={`${button} ${source === value ? "!border-beige !text-beige" : ""}`}
+                                className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${focus} ${
+                                    source === value
+                                        ? "bg-layer-1 text-typography-1 shadow"
+                                        : "text-typography-2 hover:text-typography-1"
+                                }`}
                                 onClick={() => setSource(value)}
                             >
                                 {label}
@@ -436,18 +507,24 @@ export default function Submissions() {
                         fullWidth
                         onChange={(event) => setTitle(event.target.value)}
                     />
-                    <TextField
-                        label="Event message (Markdown, optional)"
-                        multiline
-                        rows={4}
-                        value={body}
-                        fullWidth
-                        error={importLink}
-                        helperText={importLink ? LINK_MESSAGE : undefined}
-                        onChange={(event) => setBody(event.target.value)}
-                    />
+                    <div>
+                        <MarkupEditor
+                            rich
+                            uploadImage={uploadApplyImage}
+                            tall
+                            label="Event message (optional)"
+                            markdown={body}
+                            onChange={setBody}
+                        />
+                        {importLink && (
+                            <p className="mt-1 text-xs text-red">
+                                {LINK_MESSAGE}
+                            </p>
+                        )}
+                    </div>
                     <AsyncButton
                         type="submit"
+                        aria-describedby="import-reason"
                         disabled={
                             busy ||
                             !pasted.length ||
@@ -461,6 +538,13 @@ export default function Submissions() {
                               ? `Import ${pasted.length} IDs`
                               : "Import IDs"}
                     </AsyncButton>
+                    <Reason id="import-reason">
+                        {!pasted.length
+                            ? "Paste at least one valid Anonymity ID to import."
+                            : !title.trim()
+                              ? "Add an event title to import."
+                              : ""}
+                    </Reason>
                     <div role="status" className="space-y-2">
                         {report && <p>Last import: {reportText(report)}</p>}
                         {report && leftover.length > 0 && (
@@ -484,7 +568,7 @@ export default function Submissions() {
             </ItemList>
             <ItemList
                 height="auto"
-                title="Message specific applicants"
+                title="Message Specific Applicants"
                 icon="bx-message-square-dots"
             >
                 <form
@@ -500,15 +584,11 @@ export default function Submissions() {
                                 setMessageReport(result);
                                 setMessageIds("");
                                 setMessageBody("");
+                                setSent((n) => n + 1);
                             },
                         );
                     }}
                 >
-                    <p className="text-sm">
-                        Only students with these Anonymity IDs see this, when
-                        they check their status. Use Action Needed when they
-                        have to do something.
-                    </p>
                     <IdListField
                         label="Send to these Anonymity IDs"
                         value={messageIds}
@@ -535,22 +615,31 @@ export default function Submissions() {
                             setMessageTitle(event.target.value)
                         }
                     />
-                    <TextField
-                        label="Message (Markdown)"
-                        multiline
-                        rows={5}
-                        value={messageBody}
-                        fullWidth
-                        error={messageLink}
-                        helperText={
-                            messageLink
-                                ? LINK_MESSAGE
-                                : "No links here. To share a link, post it as a broadcast update to everyone."
-                        }
-                        onChange={(event) => setMessageBody(event.target.value)}
+                    <div>
+                        <MarkupEditor
+                            rich
+                            uploadImage={uploadApplyImage}
+                            tall
+                            key={`message-${sent}`}
+                            label="Message"
+                            markdown={messageBody}
+                            onChange={setMessageBody}
+                        />
+                        <p
+                            className={`mt-1 text-xs ${messageLink ? "text-red" : "text-typography-2"}`}
+                        >
+                            {messageLink ? LINK_MESSAGE : ""}
+                        </p>
+                    </div>
+                    <MessagePreview
+                        appTitle={application.title}
+                        title={messageTitle}
+                        body={messageBody}
+                        highlight={messageKind === "action_needed"}
                     />
                     <AsyncButton
                         type="submit"
+                        aria-describedby="message-reason"
                         disabled={
                             busy ||
                             !targeted.length ||
@@ -565,6 +654,13 @@ export default function Submissions() {
                             ? ` to ${targeted.length} ${targeted.length === 1 ? "ID" : "IDs"}`
                             : ""}
                     </AsyncButton>
+                    <Reason id="message-reason">
+                        {!targeted.length
+                            ? "Paste at least one valid Anonymity ID to send."
+                            : !messageTitle.trim()
+                              ? "Add a message title to send."
+                              : ""}
+                    </Reason>
                     {messageReport && (
                         <p role="status">
                             Last message: {reportText(messageReport)}
@@ -574,7 +670,7 @@ export default function Submissions() {
             </ItemList>
             <ItemList
                 height="auto"
-                title="Broadcast update"
+                title="Broadcast Update"
                 icon="bx-broadcast"
             >
                 <form
@@ -584,10 +680,6 @@ export default function Submissions() {
                         setConfirmBroadcast(true);
                     }}
                 >
-                    <p>
-                        Everyone who opens this application’s status page sees
-                        this update, with no Anonymity ID needed.
-                    </p>
                     <TextField
                         label="Broadcast title"
                         required
@@ -598,27 +690,38 @@ export default function Submissions() {
                             setBroadcastTitle(event.target.value)
                         }
                     />
-                    <TextField
-                        label="Broadcast message (Markdown)"
-                        multiline
-                        rows={5}
-                        value={broadcastBody}
-                        fullWidth
-                        onChange={(event) =>
-                            setBroadcastBody(event.target.value)
-                        }
+                    <MarkupEditor
+                        rich
+                        uploadImage={uploadApplyImage}
+                        tall
+                        key={`broadcast-${sent}`}
+                        label="Broadcast message"
+                        markdown={broadcastBody}
+                        onChange={setBroadcastBody}
+                    />
+                    <MessagePreview
+                        appTitle={application.title}
+                        title={broadcastTitle}
+                        body={broadcastBody}
+                        broadcast
                     />
                     <AsyncButton
                         type="submit"
+                        aria-describedby="broadcast-reason"
                         disabled={busy || !broadcastTitle.trim()}
                     >
                         Post broadcast
                     </AsyncButton>
+                    <Reason id="broadcast-reason">
+                        {broadcastTitle.trim()
+                            ? ""
+                            : "Add a broadcast title to post."}
+                    </Reason>
                 </form>
             </ItemList>
             <section className="space-y-4" aria-labelledby="posted-heading">
-                <h3 id="posted-heading" className="text-xl">
-                    Already posted
+                <h3 id="posted-heading" className={`${sectionHeading}`}>
+                    Past Updates
                 </h3>
                 {events.loading ? (
                     <PageLoading />
@@ -626,8 +729,14 @@ export default function Submissions() {
                     <LoadError retry={events.reload} />
                 ) : (
                     <>
-                        <details open={imported.length <= 20}>
-                            <summary className="cursor-pointer text-typography-1">
+                        <details open={imported.length <= 20} className="group">
+                            <summary
+                                className={`flex cursor-pointer list-none items-center gap-2 py-1 font-semibold text-typography-1 ${focus}`}
+                            >
+                                <i
+                                    className="bx bx-chevron-right text-lg text-typography-2 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                                    aria-hidden="true"
+                                />
                                 Imported IDs ({imported.length})
                             </summary>
                             <div className="mt-3">
@@ -638,8 +747,14 @@ export default function Submissions() {
                                 )}
                             </div>
                         </details>
-                        <details open={messages.length <= 20}>
-                            <summary className="cursor-pointer text-typography-1">
+                        <details open={messages.length <= 20} className="group">
+                            <summary
+                                className={`flex cursor-pointer list-none items-center gap-2 py-1 font-semibold text-typography-1 ${focus}`}
+                            >
+                                <i
+                                    className="bx bx-chevron-right text-lg text-typography-2 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                                    aria-hidden="true"
+                                />
                                 Messages to specific IDs ({messages.length})
                             </summary>
                             <div className="mt-3">
@@ -654,8 +769,14 @@ export default function Submissions() {
                                 )}
                             </div>
                         </details>
-                        <details open>
-                            <summary className="cursor-pointer text-typography-1">
+                        <details open className="group">
+                            <summary
+                                className={`flex cursor-pointer list-none items-center gap-2 py-1 font-semibold text-typography-1 ${focus}`}
+                            >
+                                <i
+                                    className="bx bx-chevron-right text-lg text-typography-2 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                                    aria-hidden="true"
+                                />
                                 Broadcasts ({broadcasts.length})
                             </summary>
                             <div className="mt-3">
@@ -694,6 +815,7 @@ export default function Submissions() {
                                     });
                                     setBroadcastTitle("");
                                     setBroadcastBody("");
+                                    setSent((n) => n + 1);
                                     events.reload();
                                 }, "Broadcast posted.");
                                 if (posted) setConfirmBroadcast(false);
@@ -781,7 +903,7 @@ export default function Submissions() {
                                 if (removed) setDeleting(null);
                             }}
                         >
-                            Delete
+                            Delete entry
                         </AsyncButton>
                     </>
                 }

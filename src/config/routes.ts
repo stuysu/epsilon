@@ -6,15 +6,6 @@ export const STUY_ACTIVITIES_PATHS = [
     "/archives",
     "/rules",
     "/activities-support",
-    "/admin",
-    "/admin/approve-edit",
-    "/admin/approve-pending",
-    "/admin/strikes",
-    "/admin/send-message",
-    "/admin/add-user",
-    "/admin/announcements",
-    "/admin/rooms",
-    "/admin/reserve",
 ] as const;
 
 export const isStuyActivitiesPath = (pathname: string) =>
@@ -48,9 +39,9 @@ export const topNavItems = [
         external: false,
     },
     {
-        label: "Arista",
-        path: "/arista-landing",
-        icon: "bx bxs-hot",
+        label: "SU Apply",
+        path: "/apply",
+        icon: "bx bx-check-double",
         external: false,
     },
     {
@@ -60,9 +51,9 @@ export const topNavItems = [
         external: false,
     },
     {
-        label: "SU Apply",
-        path: "/apply",
-        icon: "bx bx-check-double",
+        label: "Arista",
+        path: "/arista-landing",
+        icon: "bx bxs-hot",
         external: false,
     },
     { label: "About", path: "/about", icon: "bx bx-file", external: false },

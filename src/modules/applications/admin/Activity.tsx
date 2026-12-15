@@ -6,17 +6,14 @@ import { useAdminLoad, useWorkspace } from "./shared";
 import { ActivityEntry, describe, mentionedUsers } from "./activity-format";
 const LIMIT = 200;
 const COLUMNS = "id,application_id,actor_id,action,details,created_at";
-// null lists the site-wide entries, such as permission changes
-async function loadActivity(applicationId: number | null) {
+async function loadActivity(applicationId: number) {
     const query = (columns: string) => {
         const base = supabase
             .from("application_activity")
             .select(columns)
             .order("created_at", { ascending: false })
             .limit(LIMIT);
-        return applicationId === null
-            ? base.is("application_id", null)
-            : base.eq("application_id", applicationId);
+        return base.eq("application_id", applicationId);
     };
     let { data, error } = await query(`${COLUMNS},users(first_name,last_name)`);
     // only a missing relationship (PGRST2xx) is worth retrying without names
@@ -45,13 +42,7 @@ async function loadActivity(applicationId: number | null) {
     }
     return { entries, names };
 }
-export function ActivityLog({
-    applicationId,
-    intro,
-}: {
-    applicationId: number | null;
-    intro: string;
-}) {
+export function ActivityLog({ applicationId }: { applicationId: number }) {
     const loader = useCallback(
         () => loadActivity(applicationId),
         [applicationId],
@@ -62,10 +53,7 @@ export function ActivityLog({
     const { entries, names } = data;
     return (
         <div className="space-y-6">
-            <p className="max-w-[75ch]">
-                {intro}
-                {entries.length === LIMIT && ` Showing the latest ${LIMIT}.`}
-            </p>
+            {entries.length === LIMIT && <p>Showing the latest {LIMIT}.</p>}
             {entries.length ? (
                 <ol className="divide-y divide-divider rounded-xl border border-divider">
                     {entries.map((entry) => {
@@ -102,10 +90,5 @@ export function ActivityLog({
 }
 export default function Activity() {
     const { application } = useWorkspace();
-    return (
-        <ActivityLog
-            applicationId={application.id}
-            intro="Changes admins and reviewers made to this application, newest first."
-        />
-    );
+    return <ActivityLog applicationId={application.id} />;
 }

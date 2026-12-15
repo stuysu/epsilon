@@ -42,8 +42,7 @@ function HowGenerated({ publicId, id }: { publicId: string; id: string }) {
                 </li>
                 <li>
                     <p className="mb-2">
-                        Your Anonymity Secret, kept in your Google Drive and
-                        never sent to Epsilon:
+                        Your Anonymity Secret, from your Google Drive:
                     </p>
                     <p className={step}>
                         {showSecret ? secret : "•".repeat(16)}{" "}
@@ -70,8 +69,8 @@ function HowGenerated({ publicId, id }: { publicId: string; id: string }) {
                 </li>
             </ol>
             <p className="mt-4">
-                Anyone with your secret could work out your IDs, so never share
-                it. <Link to="/apply/disclosures">Learn more</Link>.
+                Never share your secret.{" "}
+                <Link to="/apply/disclosures">Learn more</Link>.
             </p>
         </details>
     );
@@ -136,8 +135,7 @@ export default function AnonymityIdBox({
                 </button>
             </div>
             <p className={`${caption} mt-4`}>
-                This ID only works for {title}. Don’t use it on any other
-                application. IDs use only 0–9 and A–F, so there’s no letter O.
+                Only for {title}. IDs use 0–9 and A–F (no letter O).
             </p>
             <p aria-live="polite" className={`${caption} mt-2`}>
                 {feedback}

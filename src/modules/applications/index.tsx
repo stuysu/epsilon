@@ -43,17 +43,6 @@ export default function ApplyRouter() {
             <AnonymityProvider key={user.id}>
                 <StudentDataProvider>
                     {isPublic || user.signed_in ? content : <SignedOut />}
-                    {!isAdmin && (
-                        <p className="px-5 pb-10 text-center text-[13px] font-medium leading-[1.3] text-typography-2">
-                            Still have questions? Email us at{" "}
-                            <a
-                                className="text-beige underline"
-                                href="mailto:it@stuysu.org"
-                            >
-                                it@stuysu.org
-                            </a>
-                        </p>
-                    )}
                 </StudentDataProvider>
             </AnonymityProvider>
         </div>

@@ -40,15 +40,21 @@ export function deriveCardState({
     const known = startedLocally || targeted.length > 0 || decided;
     let step: CardState["step"] = startedLocally ? 1 : 0;
     let note: string | undefined;
-    let pill: CardState["pill"] = startedLocally
-        ? "started"
-        : opensLater(application)
-          ? "opens"
-          : isOpen(application)
-            ? "apply"
-            : released && known
-              ? "results"
-              : "closed";
+    // started but closed with nothing heard back: it's closed, not in progress
+    let pill: CardState["pill"] =
+        startedLocally && isOpen(application)
+            ? "started"
+            : startedLocally && !released
+              ? "closed"
+              : startedLocally
+                ? "results"
+                : opensLater(application)
+                  ? "opens"
+                  : isOpen(application)
+                    ? "apply"
+                    : released && known
+                      ? "results"
+                      : "closed";
     if (targeted.some((event) => event.kind === "submitted")) {
         step = 2;
         pill = "applied";
@@ -85,9 +91,7 @@ export function deriveCardState({
     return {
         pill,
         step,
-        href: `/apply/${application.slug}${
-            step > 0 || (released && known) ? "/status" : ""
-        }`,
+        href: `/apply/${application.slug}`,
         note,
     };
 }

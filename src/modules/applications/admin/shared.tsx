@@ -6,19 +6,21 @@ import {
     useRef,
     useState,
 } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { MotionConfig, motion } from "framer-motion";
 import { useSnackbar } from "notistack";
 import TextField from "../../../components/ui/input/TextField";
 import { supabase } from "../../../lib/supabaseClient";
+import { uploadMarkdownImage } from "../../../components/markup/uploadImage";
 import { Application } from "../types";
-import { button, buttonBase } from "../components/common";
+import { focus } from "../components/common";
 import { parseIdPaste } from "./table";
 export { TextField };
 export const ADMIN_COLUMNS =
-    "id,public_id,slug,title,organizer,summary,description_md,form_url,form_id_param,anonymity,status,opens_at,deadline,results_released_at,results_saved_at,viewers_read_at,created_by,created_at,updated_at,acceptance_md,rejection_md";
+    "id,public_id,slug,title,organizer,summary,description_md,form_url,form_id_param,anonymity,status,opens_at,deadline,results_released_at,results_saved_at,viewers_read_at,created_by,created_at,updated_at,acceptance_md,rejection_md,color";
 // the list skips the long text columns
 export const LIST_COLUMNS =
-    "id,slug,title,organizer,form_url,anonymity,status,opens_at,deadline,results_released_at,results_saved_at,created_by,created_at";
+    "id,slug,title,organizer,form_url,anonymity,status,opens_at,deadline,results_released_at,results_saved_at,created_by,created_at,color";
 export type AdminApplication = Application & {
     acceptance_md: string;
     rejection_md: string;
@@ -43,6 +45,7 @@ export type ListedApplication = Pick<
     | "results_saved_at"
     | "created_by"
     | "created_at"
+    | "color"
 >;
 export const STALE_MESSAGE =
     "Someone else changed this application. Reload to see their changes.";
@@ -100,7 +103,15 @@ export function useAdminLoad<T>(loader: () => Promise<T>) {
 }
 // an error whose message is safe to show the admin as is
 export class ActionError extends Error {}
-export function useAction() {
+// sends emails the database queued for linked students; anything unsent waits
+// for the next call
+export const sendQueuedEmails = () => {
+    void supabase.functions.invoke("apply-notify").catch(() => {
+        /* nothing lost: the queue keeps them */
+    });
+};
+// notify: actions here may message students, so queued emails go out after
+export function useAction({ notify = false } = {}) {
     const { enqueueSnackbar } = useSnackbar();
     const [busy, setBusy] = useState(false);
     // state lags a quick double submit; the ref doesn't
@@ -115,6 +126,7 @@ export function useAction() {
         setBusy(true);
         try {
             await action();
+            if (notify) sendQueuedEmails();
             enqueueSnackbar(typeof success === "string" ? success : success(), {
                 variant: "success",
             });
@@ -173,55 +185,74 @@ export async function fetchAll<T>(
 export function AdminTabs({
     id,
     siteAdmin,
-    manageReviewers,
 }: {
     id?: number;
     siteAdmin?: boolean;
-    manageReviewers?: boolean;
 }) {
-    const links = id
+    const { pathname } = useLocation();
+    const base = id ? `/apply/admin/${id}` : "/apply/admin";
+    const links: [string, string, boolean][] = id
         ? [
-              ["Edit", `/apply/admin/${id}`],
-              ["Submissions", `/apply/admin/${id}/submissions`],
-              ["Results", `/apply/admin/${id}/results`],
-              ["People", `/apply/admin/${id}/people`],
-              ...(manageReviewers
-                  ? [["Reviewers", `/apply/admin/${id}/reviewers`]]
-                  : []),
-              ["Activity", `/apply/admin/${id}/activity`],
+              ["Info", base, pathname === base || pathname === `${base}/edit`],
+              ["Results", `${base}/results`, pathname === `${base}/results`],
+              [
+                  "Applicants",
+                  `${base}/applicants`,
+                  pathname === `${base}/applicants`,
+              ],
           ]
         : [
-              ["Applications", "/apply/admin"],
+              ["Applications", base, pathname !== `${base}/settings`],
               ...(siteAdmin
                   ? [
-                        ["Settings", "/apply/admin/settings"],
-                        ["Admins", "/apply/admin/admins"],
+                        [
+                            "Settings",
+                            `${base}/settings`,
+                            pathname === `${base}/settings`,
+                        ] as [string, string, boolean],
                     ]
                   : []),
           ];
+    if (links.length < 2) return null;
     return (
-        <nav
-            aria-label={
-                id ? "Application management" : "Applications administration"
-            }
-            className="mb-8 flex flex-wrap gap-3"
-        >
-            {links.map(([label, to]) => (
-                <NavLink
-                    end
-                    key={to}
-                    to={to}
-                    // whole class lists, so the active colors don't fight the base ones
-                    className={({ isActive }) =>
-                        isActive
-                            ? `${buttonBase} border-beige bg-layer-3 text-beige`
-                            : `${buttonBase} border-divider bg-layer-2 text-typography-1 hover:bg-layer-3`
-                    }
-                >
-                    {label}
-                </NavLink>
-            ))}
-        </nav>
+        <MotionConfig reducedMotion="user">
+            <nav
+                aria-label={
+                    id
+                        ? "Application management"
+                        : "Applications administration"
+                }
+                className="mx-auto mb-8 flex max-w-3xl justify-center border-b border-divider"
+            >
+                {links.map(([label, to, active]) => (
+                    <Link
+                        key={to}
+                        to={to}
+                        aria-current={active ? "page" : undefined}
+                        className={`relative -mb-px flex-1 px-4 py-3 text-center font-bold no-underline transition-colors duration-200 sm:flex-none sm:px-8 ${focus} ${
+                            active
+                                ? "text-beige"
+                                : "text-typography-2 hover:text-typography-1"
+                        }`}
+                    >
+                        {label}
+                        {active && (
+                            <motion.span
+                                layoutId={
+                                    id ? "apply-app-tab" : "apply-admin-tab"
+                                }
+                                className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-beige"
+                                transition={{
+                                    type: "spring",
+                                    stiffness: 500,
+                                    damping: 40,
+                                }}
+                            />
+                        )}
+                    </Link>
+                ))}
+            </nav>
+        </MotionConfig>
     );
 }
 export function IdListField({
@@ -265,10 +296,8 @@ export function IdListField({
         </div>
     );
 }
-export function BackLink() {
-    return (
-        <Link className={`${button} mb-6`} to="/apply/admin">
-            All applications
-        </Link>
-    );
-}
+export { BackLink } from "../components/BackLink";
+
+// images in descriptions and messages, stored with the other Apply files
+export const uploadApplyImage = (file: File) =>
+    uploadMarkdownImage("apply", "content", file);

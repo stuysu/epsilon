@@ -4,7 +4,12 @@ import UserContext from "../../../contexts/UserContext";
 import hasPermission from "../../../utils/hasPermission";
 import AsyncButton from "../../../components/ui/buttons/AsyncButton";
 import ContentDialog from "../../../components/ui/overlays/ContentDialog";
-import { button, LoadError, PageLoading } from "../components/common";
+import {
+    sectionHeading,
+    button,
+    LoadError,
+    PageLoading,
+} from "../components/common";
 import {
     rpc,
     TextField,
@@ -51,7 +56,7 @@ export default function Reviewers() {
                 },
                 {
                     "needs the Applications permission":
-                        "That person needs the Applications permission first. A site admin can add it on the Admins tab.",
+                        "That person needs the Applications permission first. A site admin can add it on the Permissions page.",
                     "no user with that email":
                         "No Epsilon user has that email. They need to sign in once first.",
                     "application owner required":
@@ -73,7 +78,7 @@ export default function Reviewers() {
                     "no user with that email":
                         "No Epsilon user has that email. They need to sign in once first.",
                     "needs the Applications permission":
-                        "That person needs the Applications permission first. A site admin can add it on the Admins tab.",
+                        "That person needs the Applications permission first. A site admin can add it on the Permissions page.",
                     "already own this application":
                         "They already own this application.",
                     "application owner required":
@@ -91,12 +96,6 @@ export default function Reviewers() {
     };
     return (
         <div className="space-y-8">
-            <p className="max-w-[75ch]">
-                Reviewers can manage this application: edit it, import IDs,
-                enter results and see who viewed results. They need the
-                Applications permission. Site admins can see every application
-                and aren’t listed.
-            </p>
             <form
                 className="flex flex-wrap items-end gap-4"
                 onSubmit={(event) => {
@@ -121,18 +120,26 @@ export default function Reviewers() {
                 {data.map((reviewer) => (
                     <li
                         key={reviewer.user_id}
-                        className="flex flex-wrap items-center justify-between gap-4 p-4"
+                        className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6"
                     >
-                        <div>
-                            <p className="text-typography-1">
+                        <span
+                            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-layer-2 text-sm font-bold text-typography-1"
+                            aria-hidden="true"
+                        >
+                            {name(reviewer).charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0 flex-1 space-y-1">
+                            <p className="flex flex-wrap items-center gap-2 font-semibold leading-snug text-typography-1">
                                 {name(reviewer)}
                                 {reviewer.is_owner && (
-                                    <span className="ml-2 rounded border border-beige px-2 py-0.5 text-xs text-beige">
+                                    <span className="rounded-full bg-beige/15 px-2.5 py-0.5 text-xs font-semibold text-beige">
                                         Owner
                                     </span>
                                 )}
                             </p>
-                            <p className="text-sm">{reviewer.email}</p>
+                            <p className="break-all text-sm leading-snug text-typography-2">
+                                {reviewer.email}
+                            </p>
                         </div>
                         {!reviewer.is_owner && (
                             <AsyncButton
@@ -144,21 +151,19 @@ export default function Reviewers() {
                         )}
                     </li>
                 ))}
-                {!data.length && <li className="p-4">No reviewers yet.</li>}
+                {!data.length && (
+                    <li className="px-5 py-4 text-sm text-typography-2 sm:px-6">
+                        No reviewers yet.
+                    </li>
+                )}
             </ul>
             <section
                 aria-labelledby="transfer-heading"
                 className="space-y-4 rounded-xl border border-divider p-6"
             >
-                <h3 id="transfer-heading" className="text-xl">
+                <h3 id="transfer-heading" className={`${sectionHeading}`}>
                     Transfer ownership
                 </h3>
-                <p className="max-w-[75ch]">
-                    The owner chooses reviewers and can change the form link
-                    while the application is open. The new owner needs the
-                    Applications permission. The current owner stays on as a
-                    reviewer.
-                </p>
                 <form
                     className="flex flex-wrap items-end gap-4"
                     onSubmit={(event) => {
@@ -202,7 +207,7 @@ export default function Reviewers() {
                             disabled={busy}
                             onClick={transfer}
                         >
-                            Transfer
+                            Transfer ownership
                         </AsyncButton>
                     </>
                 }

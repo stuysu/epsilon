@@ -1,3 +1,5 @@
+import { sectionHeading } from "./common";
+
 export default function InfoCard({
     icon,
     title,
@@ -23,9 +25,7 @@ export default function InfoCard({
                     className={`bx ${icon} text-2xl ${danger ? "text-red" : "text-beige"}`}
                     aria-hidden="true"
                 />
-                <h2 className="text-xl font-bold leading-[0.95] text-typography-1">
-                    {title}
-                </h2>
+                <h2 className={`${sectionHeading} leading-snug`}>{title}</h2>
             </div>
             {/* body lines up under the heading, past the icon */}
             <div className="space-y-4 text-[13px] font-medium leading-[1.3] text-typography-2 sm:pl-11 [&_p]:text-[13px] [&_p]:leading-[1.3]">
