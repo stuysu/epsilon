@@ -103,13 +103,20 @@ export function useAdminLoad<T>(loader: () => Promise<T>) {
 }
 // an error whose message is safe to show the admin as is
 export class ActionError extends Error {}
-// sends emails the database queued for linked students; anything unsent waits
-// for the next call
-export const sendQueuedEmails = () => {
-    void supabase.functions.invoke("apply-notify").catch(() => {
-        /* nothing lost: the queue keeps them */
-    });
-};
+async function sendQueuedEmails() {
+    let retried = false;
+    while (true) {
+        const { data, error } = await supabase.functions.invoke("apply-notify");
+        if (error || !data) {
+            // Only a confirmed send failure has already released its claim.
+            if (retried || error?.context?.status !== 502) throw new Error();
+            retried = true;
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+            continue;
+        }
+        if (!data.more) return;
+    }
+}
 // notify: actions here may message students, so queued emails go out after
 export function useAction({ notify = false } = {}) {
     const { enqueueSnackbar } = useSnackbar();
@@ -126,7 +133,14 @@ export function useAction({ notify = false } = {}) {
         setBusy(true);
         try {
             await action();
-            if (notify) sendQueuedEmails();
+            if (notify) {
+                void sendQueuedEmails().catch(() => {
+                    enqueueSnackbar(
+                        "Changes saved. Some notification emails may still be pending.",
+                        { variant: "warning" },
+                    );
+                });
+            }
             enqueueSnackbar(typeof success === "string" ? success : success(), {
                 variant: "success",
             });

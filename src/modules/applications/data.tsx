@@ -204,7 +204,6 @@ export function StudentDataProvider({
                 async () => {
                     const id = await getAnonymityId(application.public_id);
                     if (stale()) return;
-                    linkApplication(application, id);
                     const { data, error } = await supabase.rpc(
                         "get_my_application_events",
                         {
@@ -235,7 +234,7 @@ export function StudentDataProvider({
                 },
             );
         },
-        [getAnonymityId, dedupe, update, linkApplication],
+        [getAnonymityId, dedupe, update],
     );
     const fetchBroadcasts = useCallback(
         (application: Target): Promise<void> => {
