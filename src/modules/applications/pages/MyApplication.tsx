@@ -90,12 +90,6 @@ export function ApplicationStatus({
             active.current = false;
         };
     }, []);
-    // the server's link shows updates without Google Drive, on any device
-    useEffect(() => {
-        void fetchLinked([application]).catch(() => {
-            /* falls back to checking with the ID */
-        });
-    }, [application, fetchLinked]);
     // updates posted to everyone need no ID
     useEffect(() => {
         if (!application) return;
@@ -185,7 +179,8 @@ export function ApplicationStatus({
             )
                 throw new Error();
             setDecision({ ...data[0], id });
-            linkApplication(application, id);
+            if (data[0].decision !== "unknown")
+                linkApplication(application, id);
             setResult(application.public_id, data[0].decision);
             setTimeout(() => resultHeading.current?.focus(), 0);
         } catch (error) {

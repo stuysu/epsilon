@@ -1,10 +1,16 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AsyncButton from "../../../components/ui/buttons/AsyncButton";
 import ContentDialog from "../../../components/ui/overlays/ContentDialog";
 import { supabase } from "../../../lib/supabaseClient";
 import { button, danger, primary } from "../components/common";
-import { ActionError, TextField, useAction, useWorkspace } from "./shared";
+import {
+    fetchAll,
+    ActionError,
+    TextField,
+    useAction,
+    useWorkspace,
+} from "./shared";
 import { slugify } from "./helpers";
 
 const RESERVED_SLUGS = ["admin", "setup", "disclosures"];
@@ -84,13 +90,35 @@ export default function Actions() {
             navigate("/apply/admin");
         }, "Draft deleted.");
 
+    const lookingUp = useRef(false);
+    const [copying, setCopying] = useState(false);
+    const [copyError, setCopyError] = useState(false);
     const startCopy = async () => {
-        const { data } = await supabase.from("applications").select("slug");
-        const slugs = new Set((data ?? []).map((row) => row.slug as string));
-        setTaken(slugs);
-        setCopyTitle(`${app.title} (copy)`.slice(0, 128));
-        setCopySlug(nextSlug(app.title, app.slug, slugs));
-        setDialog("copy");
+        if (lookingUp.current) return;
+        lookingUp.current = true;
+        setCopying(true);
+        setCopyError(false);
+        try {
+            const data = await fetchAll<{ slug: string }>((from, to) =>
+                supabase
+                    .from("applications")
+                    .select("slug")
+                    .order("id")
+                    .range(from, to),
+            );
+            const slugs = new Set(
+                (data ?? []).map((row) => row.slug as string),
+            );
+            setTaken(slugs);
+            setCopyTitle(`${app.title} (copy)`.slice(0, 128));
+            setCopySlug(nextSlug(app.title, app.slug, slugs));
+            setDialog("copy");
+        } catch {
+            setCopyError(true);
+        } finally {
+            lookingUp.current = false;
+            setCopying(false);
+        }
     };
     const slugError = !/^[a-z0-9-]{1,64}$/.test(copySlug)
         ? "Use 1–64 lowercase letters, numbers and hyphens."
@@ -151,6 +179,11 @@ export default function Actions() {
     return (
         <>
             <div className="mb-8 flex flex-wrap justify-center gap-2 max-sm:[&>*]:flex-1 sm:gap-3">
+                {copyError && (
+                    <p role="alert">
+                        Couldn’t load application URLs. Try Duplicate again.
+                    </p>
+                )}
                 <Link className={primary} to={`/apply/admin/${app.id}/edit`}>
                     <i className="bx bx-pencil" aria-hidden="true" />
                     Edit
@@ -158,7 +191,7 @@ export default function Actions() {
                 <button
                     type="button"
                     className={button}
-                    disabled={busy}
+                    disabled={busy || copying}
                     onClick={startCopy}
                 >
                     <i className="bx bx-copy" aria-hidden="true" />

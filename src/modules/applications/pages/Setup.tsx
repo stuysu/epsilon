@@ -38,6 +38,7 @@ export default function Setup() {
     const user = useContext(UserContext);
     const navigate = useNavigate();
     const [params] = useSearchParams();
+    const recovering = params.get("restore") === "1";
     const next = safeNext(params.get("next"));
     // from "Use a different Google account" on a result
     const pickAccount = params.get("account") === "other";
@@ -52,11 +53,26 @@ export default function Setup() {
     >("connect");
     const statusRef = useRef<HTMLDivElement>(null);
     const returning = anonymity.hasRemoteFile;
-    const name = returning ? "Reconnect Google Drive" : "Connect Google Drive";
+    const name = recovering
+        ? "Restore An Earlier Secret"
+        : returning
+          ? "Reconnect Google Drive"
+          : "Connect Google Drive";
     usePageMeta(`${name} - SU Applications - Epsilon`);
     useEffect(() => {
-        if (anonymity.status === "ready") navigate(next, { replace: true });
-    }, [anonymity.status, navigate, next]);
+        if (
+            anonymity.status === "ready" &&
+            (!recovering || (lastAction === "restore" && !anonymity.busy))
+        )
+            navigate(next, { replace: true });
+    }, [
+        anonymity.status,
+        anonymity.busy,
+        recovering,
+        lastAction,
+        navigate,
+        next,
+    ]);
     const loadHistory = async () => {
         setHistoryState("loading");
         try {
@@ -82,15 +98,25 @@ export default function Setup() {
             </h1>
             <div className="space-y-6 rounded-xl border border-divider bg-layer-1 p-6 sm:p-8">
                 <p>
-                    {returning
-                        ? "Connect Google Drive to use your Anonymity IDs."
-                        : "Connect Google Drive to get your Anonymity IDs."}{" "}
+                    {recovering
+                        ? "You need access to the original file in Google Drive."
+                        : returning
+                          ? "Connect Google Drive to use your Anonymity IDs."
+                          : "Connect Google Drive to get your Anonymity IDs."}{" "}
                     Pick{" "}
                     <strong className="text-typography-1">{user.email}</strong>{" "}
                     in the Google window.{" "}
                     <Link to="/apply/disclosures#google-drive">Why?</Link>
                 </p>
-                {anonymity.lostFile ? (
+                {recovering ? (
+                    <button
+                        className={button}
+                        disabled={anonymity.busy || historyState === "loading"}
+                        onClick={loadHistory}
+                    >
+                        Show earlier secrets
+                    </button>
+                ) : anonymity.lostFile ? (
                     <InfoCard
                         icon="bx-error-circle"
                         title="Anonymity file not found"
@@ -125,52 +151,6 @@ export default function Setup() {
                                 Restore an earlier secret
                             </button>
                         </div>
-                        {historyState === "loading" && (
-                            <p role="status">Loading earlier secrets…</p>
-                        )}
-                        {historyState === "failed" && (
-                            <p role="alert">
-                                We couldn’t load your earlier secrets. Please
-                                try again.
-                            </p>
-                        )}
-                        {history && (
-                            <div className="space-y-3">
-                                {history.length ? (
-                                    <ul className="space-y-2">
-                                        {history.map((item) => (
-                                            <li
-                                                key={item.drive_file_id}
-                                                className="flex flex-wrap items-center gap-3"
-                                            >
-                                                <span>
-                                                    Replaced{" "}
-                                                    {longDate(item.replaced_at)}
-                                                </span>
-                                                <button
-                                                    className={button}
-                                                    disabled={anonymity.busy}
-                                                    onClick={() => {
-                                                        setLastAction(
-                                                            "restore",
-                                                        );
-                                                        void anonymity.restore(
-                                                            item.drive_file_id,
-                                                        );
-                                                    }}
-                                                >
-                                                    Restore this one
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : (
-                                    <p>
-                                        There are no earlier secrets to restore.
-                                    </p>
-                                )}
-                            </div>
-                        )}
                         <details className="group rounded-xl border border-divider p-4">
                             <summary
                                 className={`flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-typography-1 ${focus}`}
@@ -218,6 +198,47 @@ export default function Setup() {
                                 ? "Choose a Google account"
                                 : name}
                     </button>
+                )}
+                {historyState === "loading" && (
+                    <p role="status">Loading earlier secrets…</p>
+                )}
+                {historyState === "failed" && (
+                    <p role="alert">
+                        We couldn’t load your earlier secrets. Please try again.
+                    </p>
+                )}
+                {history && (
+                    <div className="space-y-3">
+                        {history.length ? (
+                            <ul className="space-y-2">
+                                {history.map((item) => (
+                                    <li
+                                        key={item.drive_file_id}
+                                        className="flex flex-wrap items-center gap-3"
+                                    >
+                                        <span>
+                                            Replaced{" "}
+                                            {longDate(item.replaced_at)}
+                                        </span>
+                                        <button
+                                            className={button}
+                                            disabled={anonymity.busy}
+                                            onClick={() => {
+                                                setLastAction("restore");
+                                                void anonymity.restore(
+                                                    item.drive_file_id,
+                                                );
+                                            }}
+                                        >
+                                            Restore this one
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p>There are no earlier secrets to restore.</p>
+                        )}
+                    </div>
                 )}
                 <div
                     ref={statusRef}
@@ -275,7 +296,8 @@ export default function Setup() {
             >
                 <p>
                     Every Anonymity ID changes and you’ll lose access to earlier
-                    results. This can’t be undone.
+                    results unless you restore the earlier secret from its
+                    original Google Drive file.
                 </p>
             </ContentDialog>
         </div>

@@ -8,6 +8,15 @@ const resultKey = (userId: number, publicId: string) =>
 // kept in sessionStorage: per tab, and gone when the tab closes
 export const SECRET_KEY = "epsilon.apply.secret";
 
+export function isDismissed(userId: number, publicId: string) {
+    try {
+        return (
+            localStorage.getItem(startedKey(userId, publicId)) === "dismissed"
+        );
+    } catch {
+        return false;
+    }
+}
 export function getStarted(userId: number, publicId: string): string | null {
     try {
         const value = localStorage.getItem(startedKey(userId, publicId));
@@ -32,7 +41,7 @@ export function markStarted(userId: number, publicId: string): boolean {
 // "Remove from My Applications": only this device's list changes
 export function forgetStarted(userId: number, publicId: string) {
     try {
-        localStorage.removeItem(startedKey(userId, publicId));
+        localStorage.setItem(startedKey(userId, publicId), "dismissed");
         localStorage.removeItem(checkedKey(userId, publicId));
     } catch {
         /* nothing stored */

@@ -1,3 +1,4 @@
+import { invalidateApplicationListings } from "../data";
 import {
     createContext,
     useCallback,
@@ -61,12 +62,14 @@ export function useWorkspace() {
     return value;
 }
 // a reload keeps the loaded data on screen, so tabs and focus survive it
-export function useAdminLoad<T>(loader: () => Promise<T>) {
+export function useAdminLoad<T>(loader: () => Promise<T>, refreshKey = 0) {
     const [result, setResult] = useState<{
         loader: () => Promise<T>;
         value: T;
     } | null>(null);
-    const [error, setError] = useState(false);
+    const [failedLoader, setFailedLoader] = useState<{
+        loader: () => Promise<T>;
+    } | null>(null);
     const [refreshing, setRefreshing] = useState(true);
     const [revision, setRevision] = useState(0);
     const reload = useCallback(() => setRevision((n) => n + 1), []);
@@ -75,13 +78,13 @@ export function useAdminLoad<T>(loader: () => Promise<T>) {
         // fetches; shows refreshing until the response arrives
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setRefreshing(true);
-        setError(false);
+        setFailedLoader(null);
         void loader()
             .then((value) => {
                 if (!cancelled) setResult({ loader, value });
             })
             .catch(() => {
-                if (!cancelled) setError(true);
+                if (!cancelled) setFailedLoader({ loader });
             })
             .finally(() => {
                 if (!cancelled) setRefreshing(false);
@@ -89,33 +92,49 @@ export function useAdminLoad<T>(loader: () => Promise<T>) {
         return () => {
             cancelled = true;
         };
-    }, [loader, revision]);
+    }, [loader, revision, refreshKey]);
     // data from a previous loader (another application) is never shown
     const current = result?.loader === loader ? result : null;
+    const error = failedLoader?.loader === loader;
     return {
         data: current ? current.value : null,
         hasData: Boolean(current),
         error,
-        loading: refreshing && !current,
-        refreshing,
+        loading: !error && !current,
+        refreshing: refreshing || (!current && !error),
         reload,
     };
 }
 // an error whose message is safe to show the admin as is
 export class ActionError extends Error {}
 async function sendQueuedEmails() {
-    let retried = false;
-    while (true) {
-        const { data, error } = await supabase.functions.invoke("apply-notify");
-        if (error || !data) {
-            // Only a confirmed send failure has already released its claim.
-            if (retried || error?.context?.status !== 502) throw new Error();
-            retried = true;
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-            continue;
+    for (let pass = 0; pass < 2; pass++) {
+        let after = 0;
+        let failed = false;
+        while (true) {
+            const { data, error } = await supabase.functions.invoke(
+                "apply-notify",
+                { body: { after } },
+            );
+            let batch = data;
+            if (error) {
+                if (error.context?.status !== 502) throw error;
+                batch = await error.context.json();
+                if (batch.error !== "Some emails failed") throw error;
+                failed = true;
+            }
+            if (!batch || (batch.more && batch.next == null))
+                throw new Error("Incomplete batch");
+            if (batch.next == null) break;
+            if (!Number.isSafeInteger(batch.next) || batch.next <= after)
+                throw new Error("Invalid batch cursor");
+            after = batch.next;
         }
-        if (!data.more) return;
+        if (!failed) return;
+        if (pass === 0)
+            await new Promise((resolve) => setTimeout(resolve, 2000));
     }
+    throw new Error("Delivery incomplete");
 }
 // notify: actions here may message students, so queued emails go out after
 export function useAction({ notify = false } = {}) {
@@ -133,6 +152,7 @@ export function useAction({ notify = false } = {}) {
         setBusy(true);
         try {
             await action();
+            invalidateApplicationListings();
             if (notify) {
                 void sendQueuedEmails().catch(() => {
                     enqueueSnackbar(
@@ -203,7 +223,10 @@ export function AdminTabs({
     id?: number;
     siteAdmin?: boolean;
 }) {
-    const { pathname } = useLocation();
+    const { pathname: path } = useLocation();
+    const pathname = path
+        .replace(/^([/]apply[/]admin[/])0+(?=\d)/, "$1")
+        .replace(/\/$/, "");
     const base = id ? `/apply/admin/${id}` : "/apply/admin";
     const links: [string, string, boolean][] = id
         ? [

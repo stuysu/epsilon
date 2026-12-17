@@ -202,7 +202,7 @@ function AnonymitySession({
             if (
                 !signedIn ||
                 busy.current ||
-                state.status === "ready" ||
+                (state.status === "ready" && mode.kind !== "restore") ||
                 state.status === "loading"
             )
                 return;

@@ -42,7 +42,7 @@ entries before they go live.
 `/apply` lists Student Union and caucus positions, links to Google Forms, and
 shows application updates and released results. Organizer captions distinguish
 who is recruiting. Hybrid and full anonymity have explicit disclosures. Checking
-status sends the Anonymity ID but records nothing; viewing a result records it
+status sends the Anonymity ID. Epsilon keeps an hourly count per account without storing which application or ID was checked. Viewing a result records it
 with the account, and organizers see the name and decision but never the ID.
 The browser stores/restores its secret directly through Google Drive; Epsilon
 stores only the Drive file ID for recovery.
@@ -90,9 +90,9 @@ Use the existing `REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_ANON_KEY` and
 uses `http://127.0.0.1:54321` for Supabase and `http://127.0.0.1:3000` for the site.
 Never use production for development or automated QA. Env files stay uncommitted.
 
-Before releasing this frontend, apply migration 055 from epsilon-database,
+Before releasing this frontend, apply migrations 067, 068 and 069 from epsilon-database in order,
 create the public `apply` bucket with its admin-only write policies, grant
-`APPLICATIONS` to approved organizers, deploy `apply-email-viewers` in dry-run
+`APPLICATIONS` to approved organizers, deploy `apply-email-viewers` and `apply-notify` in dry-run
 mode, and run the owner-reviewed Drive-file-ID import SQL. The database README
 contains the exact production order and SQL; the functions README lists server
 variables. Existing `ADMIN` users already have Applications access.

@@ -107,9 +107,10 @@ export default function AnonymityIdBox({
                 Your Anonymity ID
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <span className="sr-only select-none">
+                    {id.split("").join(" ")}
+                </span>
                 <span className="select-all font-mono text-[36px] leading-[0.95] text-beige sm:text-[48px]">
-                    {/* read one character at a time, since it's typed in by hand */}
-                    <span className="sr-only">{id.split("").join(" ")}</span>
                     {id.split("").map((char, index) => (
                         <span
                             key={index}

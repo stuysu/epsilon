@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import useNow from "../../../utils/useNow";
 import usePageMeta from "../../../utils/usePageMeta";
 import UserContext from "../../../contexts/UserContext";
 import SearchInput from "../../../components/ui/input/SearchInput";
@@ -9,6 +10,7 @@ import { deriveCardState } from "../lib/status";
 import {
     getRememberedResult,
     getStarted,
+    isDismissed,
     hasCheckedStatus,
     isOpen,
     opensLater,
@@ -29,6 +31,7 @@ const newestFirst = (a: ApplicationListing, b: ApplicationListing) =>
     Date.parse(b.deadline ?? b.opens_at ?? b.created_at) -
     Date.parse(a.deadline ?? a.opens_at ?? a.created_at);
 export default function Home() {
+    useNow();
     usePageMeta("SU Applications - Epsilon");
     const { applications, settings, loading, error, retry } =
         useApplicationListings();
@@ -99,13 +102,14 @@ export default function Home() {
             applications.filter(
                 (application) =>
                     getStarted(user.id, application.public_id) ||
+                    links[application.public_id] ||
                     isOpen(application) ||
                     opensLater(application),
             ),
         ).catch(() => {
             /* the cards just show no update */
         });
-    }, [applications, fetchBroadcastsMany, user.id, stampsRevision]);
+    }, [applications, fetchBroadcastsMany, links, user.id, stampsRevision]);
     const resultOf = (application: ApplicationListing) =>
         results[application.public_id] ??
         getRememberedResult(user.id, application.public_id) ??
@@ -122,6 +126,7 @@ export default function Home() {
     };
     // open ones first, then the most recently started
     const started = applications
+        .filter((app) => !isDismissed(user.id, app.public_id))
         .map((application) => ({
             application,
             // started here, linked on the server, or with updates to their ID
@@ -183,6 +188,7 @@ export default function Home() {
     if (loading) return <PageLoading />;
     const resultsOut = applications.filter(
         (application) =>
+            !isDismissed(user.id, application.public_id) &&
             links[application.public_id]?.released &&
             !links[application.public_id]?.viewed &&
             !resultOf(application),
@@ -236,6 +242,11 @@ export default function Home() {
                         anonymity.status !== "loading" && (
                             <SetupPrompt banner />
                         )}
+                    {anonymity.status === "ready" && (
+                        <Link className={button} to="/apply/setup?restore=1">
+                            Restore an earlier secret
+                        </Link>
+                    )}
                     {statusError && (
                         <div
                             role="alert"

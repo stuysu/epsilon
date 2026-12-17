@@ -31,7 +31,7 @@ import {
     type LexicalNode,
 } from "lexical";
 import type * as Mdast from "mdast";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CustomColorPicker from "../ui/input/CustomColorPicker";
 import {
     POPOVER,
@@ -278,6 +278,26 @@ function ColorMenu() {
 
 function AlignButtons() {
     const editor = useCellValue(activeEditor$);
+    const [inList, setInList] = useState(false);
+    useEffect(() => {
+        if (!editor) return;
+        const update = () =>
+            editor.getEditorState().read(() => {
+                const range = $getSelection();
+                setInList(
+                    $isRangeSelection(range) &&
+                        range
+                            .getNodes()
+                            .some((node) =>
+                                [node, ...node.getParents()].some(
+                                    $isListItemNode,
+                                ),
+                            ),
+                );
+            });
+        update();
+        return editor.registerUpdateListener(update);
+    }, [editor]);
     const items: [ElementFormatType, string, string][] = [
         ["left", "Align left", "bx-align-left"],
         ["center", "Center", "bx-align-middle"],
@@ -289,7 +309,10 @@ function AlignButtons() {
             {items.map(([format, title, icon]) => (
                 <ButtonWithTooltip
                     key={format}
-                    title={title}
+                    disabled={inList}
+                    title={
+                        inList ? "Alignment isn’t available for lists" : title
+                    }
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() =>
                         editor?.dispatchCommand(FORMAT_ELEMENT_COMMAND, format)

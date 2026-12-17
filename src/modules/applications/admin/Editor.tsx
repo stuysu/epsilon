@@ -1,3 +1,4 @@
+import useNow from "../../../utils/useNow";
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dayjs } from "dayjs";
@@ -17,6 +18,7 @@ import { ColorPicker } from "../components/colors";
 import { useUnsavedPrompt } from "../components/UnsavedPrompt";
 import { dayDate, longDate } from "../lib/local";
 import {
+    ADMIN_COLUMNS,
     ActionError,
     STALE_MESSAGE,
     TextField,
@@ -119,7 +121,15 @@ export default function Editor() {
 }
 function EditorForm({ onState }: { onState: (state: FormState) => void }) {
     const workspace = useContext(WorkspaceContext);
-    const app = workspace?.application;
+    const [created, setCreated] =
+        useState<NonNullable<typeof workspace>["application"]>();
+    const app = workspace?.application ?? created;
+    const [destination, setDestination] = useState<string>();
+    const [stale, setStale] = useState(false);
+    const [original, setOriginal] = useState({
+        opens: app?.opens_at,
+        deadline: app?.deadline,
+    });
     const [title, setTitle] = useState(app?.title ?? "");
     const [slug, setSlug] = useState(app?.slug ?? "");
     const [customSlug, setCustomSlug] = useState(Boolean(app));
@@ -152,6 +162,14 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
     const owner = workspace?.owner ?? true;
     const linkLocked = status === "open" && !owner;
     const trimmedUrl = formUrl.trim();
+    const timestamp = (value: Dayjs | null, saved?: string | null) =>
+        value && saved && value.isSame(isoToWallClock(saved))
+            ? saved
+            : value
+              ? wallClockToISO(value)
+              : null;
+    const opensISO = timestamp(opens, original.opens);
+    const deadlineISO = timestamp(deadline, original.deadline);
     const snapshot = JSON.stringify([
         title,
         slug,
@@ -161,12 +179,18 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
         formUrl,
         formIdParam,
         anonymity,
-        opens ? wallClockToISO(opens) : null,
-        deadline ? wallClockToISO(deadline) : null,
+        opensISO,
+        deadlineISO,
         color,
     ]);
     const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
     const dirty = snapshot !== savedSnapshot;
+    useEffect(() => {
+        if (destination && !dirty)
+            navigate(destination, {
+                state: created ? { created: true } : null,
+            });
+    }, [destination, dirty, navigate, created]);
     useEffect(() => onState({ dirty, version }), [dirty, version, onState]);
     const errors: Partial<Record<Field, string>> = {
         title: !title.trim()
@@ -220,10 +244,15 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
             : undefined;
     const touch = (field: Field) => () =>
         setTouched((current) => ({ ...current, [field]: true }));
+    const now = useNow();
     const deadlinePassed = Boolean(
-        deadline && !deadline.isAfter(isoToWallClock(new Date().toISOString())),
+        deadlineISO && Date.parse(deadlineISO) <= now,
     );
-    const save = (next: string, success = "Application saved.") => {
+    const save = (
+        next: string,
+        success = "Application saved.",
+        fromPrompt = false,
+    ) => {
         setSubmitted(true);
         if (!valid) {
             const first = (Object.keys(fieldLabels) as Field[]).find(
@@ -252,8 +281,8 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
                 form_url: trimmedUrl || null,
                 form_id_param: formIdParam.trim() || null,
                 anonymity,
-                opens_at: opens ? wallClockToISO(opens) : null,
-                deadline: deadline ? wallClockToISO(deadline) : null,
+                opens_at: opensISO,
+                deadline: deadlineISO,
                 status: next,
                 color,
             };
@@ -282,25 +311,35 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
                 if (version) update = update.eq("updated_at", version);
                 const { data, error } = await update.select("id,updated_at");
                 if (error) explain(error);
-                if (!data?.length)
+                if (!data?.length) {
+                    setStale(true);
                     throw new ActionError(
                         `${STALE_MESSAGE} Your edits are still here.`,
                     );
+                }
                 setVersion(data[0].updated_at);
+                setOriginal({
+                    opens: values.opens_at,
+                    deadline: values.deadline,
+                });
                 setSavedSnapshot(snapshot);
-                workspace.reload();
+                workspace?.reload();
             } else {
                 const { data, error } = await supabase
                     .from("applications")
                     .insert(values)
-                    .select("id")
+                    .select(ADMIN_COLUMNS)
                     .single();
                 if (error) explain(error);
                 if (!data) throw new Error();
                 setSavedSnapshot(snapshot);
-                navigate(`/apply/admin/${data.id}`, {
-                    state: { created: true },
+                setCreated(data);
+                setVersion(data.updated_at);
+                setOriginal({
+                    opens: values.opens_at,
+                    deadline: values.deadline,
                 });
+                if (!fromPrompt) setDestination("/apply/admin/" + data.id);
             }
         }, success);
     };
@@ -318,7 +357,7 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
                     "Only drafts can be deleted. Reload and try again.",
                 );
             setSavedSnapshot(snapshot);
-            navigate("/apply/admin");
+            setDestination("/apply/admin");
         }, "Draft deleted.");
     // why the lifecycle button is unavailable, shown next to it
     const openReason = !valid
@@ -335,10 +374,29 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
           : deadlinePassed
             ? "The deadline has passed. Set a later deadline to reopen."
             : "";
-    const unsavedPrompt = useUnsavedPrompt(dirty, () => save(status));
+    const unsavedPrompt = useUnsavedPrompt(
+        dirty,
+        () => save(status, undefined, true),
+        snapshot,
+    );
     return (
         <>
             {unsavedPrompt}
+            {stale && (
+                <div role="alert" className="mb-4 space-y-3">
+                    <p>
+                        Someone else saved a newer version. Copy any edits you
+                        want to keep before reloading.
+                    </p>
+                    <button
+                        className={button}
+                        type="button"
+                        onClick={() => window.location.reload()}
+                    >
+                        Discard Edits and Reload
+                    </button>
+                </div>
+            )}
             <form
                 className="space-y-6"
                 noValidate
@@ -658,7 +716,7 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
                                     ? `from ${longDate(wallClockToISO(opens))}`
                                     : "right away"}
                                 {deadline
-                                    ? ` until ${longDate(wallClockToISO(deadline))}`
+                                    ? ` until ${longDate(deadlineISO ?? wallClockToISO(deadline))}`
                                     : ""}
                                 . Any unsaved edits are saved too.
                             </p>
@@ -671,7 +729,7 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
                         <p>
                             Students can apply again
                             {deadline
-                                ? ` until ${longDate(wallClockToISO(deadline))}`
+                                ? ` until ${longDate(deadlineISO ?? wallClockToISO(deadline))}`
                                 : ""}
                             . Any unsaved edits are saved too.
                         </p>

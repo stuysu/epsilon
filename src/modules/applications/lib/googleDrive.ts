@@ -140,10 +140,11 @@ export async function requestDriveToken(
     });
 }
 
-async function driveFetch(
+async function driveFetch<T>(
+    consume: (response: Response) => Promise<T>,
     url: string,
     options?: RequestInit,
-): Promise<Response> {
+): Promise<T> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30_000);
     try {
@@ -156,7 +157,7 @@ async function driveFetch(
             throw new DriveError(
                 response.status === 404 ? "not_found" : "drive_unavailable",
             );
-        return response;
+        return await consume(response);
     } catch (error) {
         throw error instanceof DriveError
             ? error
@@ -171,11 +172,12 @@ export async function readSecret(
     fileId: string,
 ): Promise<string | null> {
     try {
-        const response = await driveFetch(
+        const data = await driveFetch(
+            (response) => response.json(),
             `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=appProperties`,
             { headers: { Authorization: `Bearer ${token}` } },
         );
-        const data = await response.json();
+
         const secret: unknown = data?.appProperties?.anonymitySecret;
         // Old secrets are opaque, variable-length strings. Never normalize them.
         return typeof secret === "string" && secret.length > 0 ? secret : null;
@@ -193,6 +195,7 @@ export async function createSecretFile(
     try {
         // The asset request contains neither a token nor a secret.
         const image = await driveFetch(
+            (response) => response.blob(),
             `${import.meta.env.BASE_URL}apply/anonymity-secret.png`,
         );
         // one request, so a failure never leaves a file without its secret
@@ -204,7 +207,8 @@ export async function createSecretFile(
                 "Used by epsilon.stuysu.org/apply. Please don't delete or modify it.",
             mimeType: "image/png",
         };
-        const upload = await driveFetch(
+        const data = await driveFetch(
+            (response) => response.json(),
             "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
             {
                 method: "POST",
@@ -214,16 +218,17 @@ export async function createSecretFile(
                 },
                 body: new Blob([
                     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: image/png\r\n\r\n`,
-                    await image.blob(),
+                    image,
                     `\r\n--${boundary}--`,
                 ]),
             },
         );
-        const data = await upload.json();
+
         if (typeof data?.id !== "string" || !data.id)
             throw new DriveError("drive_unavailable");
         // a guard against edits only; the file works without it
         await driveFetch(
+            (response) => response.text(),
             `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(data.id)}`,
             {
                 method: "PATCH",

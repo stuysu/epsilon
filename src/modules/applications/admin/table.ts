@@ -41,7 +41,8 @@ function parseTsv(text: string): string[][] {
 export function parseTable(text: string): string[][] {
     const source = text.replace(/^﻿/, "");
     const firstLine = source.split(/\r?\n/).find((line) => line.trim()) ?? "";
-    if (firstLine.includes("\t")) return parseTsv(source);
+    if (firstLine.replace(/"(?:[^"]|"")*"/g, "").includes("\t"))
+        return parseTsv(source);
     if (source.includes(",")) return parseCsv(source);
     return source
         .split(/\r?\n/)
@@ -52,11 +53,14 @@ export function parseTable(text: string): string[][] {
 export type Table = { headers: string[]; rows: string[][]; hasHeader: boolean };
 
 // a first row without any Anonymity ID is taken as the header
-export function readTable(text: string): Table {
+export function readTable(text: string, header?: boolean): Table {
     const table = parseTable(text);
     if (!table.length) return { headers: [], rows: [], hasHeader: false };
-    const width = Math.max(...table.map((row) => row.length));
-    const hasHeader = !table[0].some(isAnonymityId);
+    const width = table.reduce((max, row) => Math.max(max, row.length), 0);
+    const hasHeader =
+        header ??
+        (!table[0].some(isAnonymityId) &&
+            !table[0].some((cell) => decisionOf(cell) !== null));
     const named = hasHeader ? table[0] : [];
     const headers = Array.from(
         { length: width },

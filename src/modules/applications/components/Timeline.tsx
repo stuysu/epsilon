@@ -55,6 +55,10 @@ export function TimelineItem({
         </li>
     );
 }
+const schoolYear = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+});
 function DateLabel({ date }: { date: string }) {
     return (
         <time dateTime={date}>
@@ -62,7 +66,8 @@ function DateLabel({ date }: { date: string }) {
                 month: "short",
                 day: "numeric",
                 year:
-                    new Date(date).getFullYear() === new Date().getFullYear()
+                    schoolYear.format(new Date(date)) ===
+                    schoolYear.format(new Date())
                         ? undefined
                         : "numeric",
                 timeZone: "America/New_York",

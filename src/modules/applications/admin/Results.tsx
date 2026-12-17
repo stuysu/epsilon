@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSheet } from "./useSheet";
+import { useCallback, useEffect, useRef, useState } from "react";
 import AsyncButton from "../../../components/ui/buttons/AsyncButton";
 import SelectField from "../../../components/ui/input/SelectField";
 import ContentDialog from "../../../components/ui/overlays/ContentDialog";
@@ -30,7 +31,6 @@ import {
     guessIdColumn,
     parseIdPaste,
     readDecisions,
-    readTable,
 } from "./table";
 const plural = (count: number, one: string, many = `${one}s`) =>
     `${count} ${count === 1 ? one : many}`;
@@ -39,11 +39,12 @@ function DecisionImport({
 }: {
     onUse: (accepted: string[], rejected: string[]) => void;
 }) {
-    const [text, setText] = useState("");
     const [idColumn, setIdColumn] = useState("");
     const [decisionColumn, setDecisionColumn] = useState("");
-    const [fileError, setFileError] = useState("");
-    const table = useMemo(() => readTable(text), [text]);
+    const { table, text, load, read, fileError, setHeader } = useSheet(() => {
+        setIdColumn("");
+        setDecisionColumn("");
+    });
     const idIndex = idColumn === "" ? guessIdColumn(table) : Number(idColumn);
     const decisionIndex =
         decisionColumn === ""
@@ -54,11 +55,6 @@ function DecisionImport({
         value: String(position),
         label: header,
     }));
-    const load = (value: string) => {
-        setIdColumn("");
-        setDecisionColumn("");
-        setText(value);
-    };
     return (
         <details className="group rounded-xl border border-divider bg-layer-1">
             <summary
@@ -95,14 +91,8 @@ function DecisionImport({
                         accept=".csv,.tsv,text/csv,text/tab-separated-values"
                         onChange={(event) => {
                             const file = event.target.files?.[0];
-                            if (!file) return;
-                            if (file.size > 5 * 1024 * 1024) {
-                                setFileError("Choose a file under 5 MB.");
-                                return;
-                            }
-                            setFileError("");
-                            void file.text().then(load);
                             event.target.value = "";
+                            if (file) void read(file);
                         }}
                     />
                 </label>
@@ -121,6 +111,16 @@ function DecisionImport({
                 />
                 {table.headers.length > 0 && (
                     <>
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={table.hasHeader}
+                                onChange={(event) =>
+                                    setHeader(event.target.checked)
+                                }
+                            />
+                            First row contains headers
+                        </label>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <SelectField
                                 label="Anonymity ID column"
@@ -210,7 +210,12 @@ function AddLeftOut({
     const a = parseIdPaste(accepted);
     const r = parseIdPaste(rejected);
     const overlap = a.valid.filter((id) => r.valid.includes(id));
+    const { application } = useWorkspace();
+    const missingMessage =
+        (a.valid.length > 0 && !application.acceptance_md?.trim()) ||
+        (r.valid.length > 0 && !application.rejection_md?.trim());
     const ready =
+        !missingMessage &&
         a.valid.length + r.valid.length > 0 &&
         !a.invalid.length &&
         !r.invalid.length &&
@@ -248,6 +253,12 @@ function AddLeftOut({
                     IDs appear in both lists: {overlap.join(", ")}
                 </p>
             )}
+            {missingMessage && (
+                <p role="alert">
+                    This decision has no published message. Contact a site admin
+                    before adding it.
+                </p>
+            )}
             <AsyncButton
                 disabled={busy || !ready}
                 onClick={() => setConfirm(true)}
@@ -282,6 +293,8 @@ function AddLeftOut({
                                                 p_rejected: r.valid,
                                             },
                                             {
+                                                "decision message":
+                                                    "A message is required for each new decision.",
                                                 "application owner required":
                                                     "Only the application’s owner can add decisions after release.",
                                                 "results not released":
@@ -370,9 +383,10 @@ export default function Results() {
     // remounts the editors when messages are replaced from outside
     const [editorKey, setEditorKey] = useState(0);
     const [confirm, setConfirm] = useState(false);
+    const [confirmationVersion, setConfirmationVersion] = useState("");
     const [typed, setTyped] = useState("");
     // tracked apart, since the two parts are saved separately
-    const [savedIds, setSavedIds] = useState("");
+    const [savedIds, setSavedIds] = useState(JSON.stringify(["", ""]));
     const [savedMessages, setSavedMessages] = useState(() =>
         JSON.stringify([application.acceptance_md, application.rejection_md]),
     );
@@ -460,11 +474,25 @@ export default function Results() {
         application.status !== "archived"
             ? ""
             : releaseReason;
+    const revision = JSON.stringify([
+        savedAt,
+        version,
+        ids,
+        messages,
+        application.title,
+    ]);
     const titleMatches =
+        !dirty &&
+        !invalid &&
+        revision === confirmationVersion &&
         typed.trim().toLowerCase() === application.title.trim().toLowerCase();
     // decisions first: they're what students get, and the RPC is all or nothing
     const save = () =>
         run(async () => {
+            if (invalid)
+                throw new ActionError(
+                    "Fix invalid or overlapping IDs before saving.",
+                );
             const idsChanged = ids !== savedIds;
             if (idsChanged) {
                 try {
@@ -521,7 +549,11 @@ export default function Results() {
                 reload();
             }
         }, "Results saved.");
-    const unsavedPrompt = useUnsavedPrompt(dirty, save);
+    const unsavedPrompt = useUnsavedPrompt(
+        dirty,
+        save,
+        JSON.stringify([ids, messages]),
+    );
     if (query.loading) return <PageLoading />;
     if (query.error) return <LoadError retry={query.reload} />;
     const actionBar = (top: boolean) => (
@@ -535,6 +567,7 @@ export default function Results() {
                     shownReason && top ? "release-reason" : undefined
                 }
                 onClick={() => {
+                    setConfirmationVersion(revision);
                     setTyped("");
                     setConfirm(true);
                 }}
@@ -685,8 +718,14 @@ export default function Results() {
                                 run(async () => {
                                     await rpc(
                                         "release_application_results",
-                                        { p_application_id: application.id },
                                         {
+                                            p_application_id: application.id,
+                                            p_expected_saved_at: savedAt,
+                                            p_expected_updated_at: version,
+                                        },
+                                        {
+                                            "results changed before release":
+                                                "The results or application changed. Reload and review the latest version before releasing.",
                                             "enter results before releasing":
                                                 "Enter results before releasing.",
                                             "application must be closed":
@@ -716,6 +755,12 @@ export default function Results() {
                 }
             >
                 <p className="mb-3">
+                    {confirmationVersion !== revision && (
+                        <strong role="alert">
+                            Results changed. Close this dialog and review them
+                            again.{" "}
+                        </strong>
+                    )}
                     Students will be able to see their decisions:{" "}
                     <strong className="text-typography-1">
                         {a.valid.length} accepted

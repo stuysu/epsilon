@@ -76,17 +76,19 @@ export default function OpenPosition() {
     const anonymity = useAnonymity();
     const user = useContext(UserContext);
     const navigate = useNavigate();
-    const { broadcasts, fetchBroadcasts, links } = useStudentData();
+    const { broadcasts, fetchBroadcasts, links, fetchLinked } =
+        useStudentData();
     const [applying, setApplying] = useState(false);
     // re-renders as time passes, so the page flips to closed at the deadline
     useNow();
     const autoApply = params.get("apply") === "1";
     useEffect(() => {
         if (!application) return;
+        void fetchLinked([application]).catch(() => {});
         void fetchBroadcasts(application).catch(() => {
             /* the page just shows no updates */
         });
-    }, [application, fetchBroadcasts]);
+    }, [application, fetchBroadcasts, fetchLinked]);
     // back from Setup, so the form shows without a second click
     useEffect(() => {
         if (!autoApply || !application || anonymity.status === "loading")

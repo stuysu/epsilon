@@ -172,10 +172,19 @@ const Permissions = () => {
     };
 
     const remove = async (grant: Grant) => {
-        const { error } = await supabase
+        const { data, error } = await supabase
             .from("permissions")
             .delete()
-            .eq("id", grant.id);
+            .eq("id", grant.id)
+            .select("id");
+        if (!error && !data?.length) {
+            enqueueSnackbar(
+                "Permission removal wasn’t confirmed. Check your access and the current list.",
+                { variant: "warning" },
+            );
+            await load();
+            return;
+        }
         if (error) {
             enqueueSnackbar(
                 error.message.includes("at least one admin")

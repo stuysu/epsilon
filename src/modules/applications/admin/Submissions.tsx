@@ -1,3 +1,4 @@
+import { useSheet } from "./useSheet";
 import { useCallback, useMemo, useRef, useState } from "react";
 import MarkupEditor from "../../../components/markup/MarkupEditor";
 import SelectField from "../../../components/ui/input/SelectField";
@@ -13,7 +14,7 @@ import {
     LoadError,
     PageLoading,
 } from "../components/common";
-import { guessIdColumn, hasLink, parseIdPaste, readTable } from "./table";
+import { guessIdColumn, hasLink, parseIdPaste } from "./table";
 import { Timeline, TimelineItem } from "../components/Timeline";
 import {
     ActionError,
@@ -80,10 +81,10 @@ function SheetImport({
 }: {
     onIds: (ids: string[], column: string) => void;
 }) {
-    const [text, setText] = useState("");
     const [column, setColumn] = useState<string>("");
-    const [fileError, setFileError] = useState("");
-    const table = useMemo(() => readTable(text), [text]);
+    const { table, text, load, read, fileError, setHeader } = useSheet(() => {
+        setColumn("");
+    });
     const { headers, rows } = table;
     const guess = useMemo(() => guessIdColumn(table), [table]);
     const index = column === "" ? guess : Number(column);
@@ -100,16 +101,8 @@ function SheetImport({
                     accept=".csv,.tsv,text/csv,text/tab-separated-values"
                     onChange={(event) => {
                         const file = event.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 5 * 1024 * 1024) {
-                            setFileError("Choose a CSV file under 5 MB.");
-                            return;
-                        }
-                        setFileError("");
-                        void file.text().then((value) => {
-                            setColumn("");
-                            setText(value);
-                        });
+                        event.target.value = "";
+                        if (file) void read(file);
                     }}
                 />
             </label>
@@ -124,13 +117,20 @@ function SheetImport({
                 multiline
                 rows={4}
                 fullWidth
-                onChange={(event) => {
-                    setColumn("");
-                    setText(event.target.value);
-                }}
+                onChange={(event) => load(event.target.value)}
             />
             {headers.length > 0 && (
                 <>
+                    <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={table.hasHeader}
+                            onChange={(event) =>
+                                setHeader(event.target.checked)
+                            }
+                        />
+                        First row contains headers
+                    </label>
                     <SelectField
                         label="Anonymity ID column"
                         value={index >= 0 ? String(index) : ""}
@@ -240,7 +240,7 @@ function MessagePreview({
     );
 }
 
-export default function Submissions() {
+export default function Submissions({ onChange }: { onChange: () => void }) {
     const { application } = useWorkspace();
     const [raw, setRaw] = useState("");
     const [source, setSource] = useState<"paste" | "sheet">("paste");
@@ -255,6 +255,7 @@ export default function Submissions() {
     const [broadcastTitle, setBroadcastTitle] = useState("");
     const [broadcastBody, setBroadcastBody] = useState("");
     // bumped to clear the editors after sending
+    const [broadcastSent, setBroadcastSent] = useState(0);
     const [sent, setSent] = useState(0);
     const [confirmBroadcast, setConfirmBroadcast] = useState(false);
     const [deleting, setDeleting] = useState<Event | null>(null);
@@ -278,6 +279,10 @@ export default function Submissions() {
         [application.id],
     );
     const events = useAdminLoad(loader);
+    const refresh = () => {
+        events.reload();
+        onChange();
+    };
     const importIds = (
         ids: string[],
         eventKind: Kind,
@@ -302,7 +307,7 @@ export default function Submissions() {
                     IMPORT_ERRORS,
                 )) as Report;
                 done(result);
-                events.reload();
+                refresh();
             },
             () =>
                 result && result.inserted === 0
@@ -314,6 +319,7 @@ export default function Submissions() {
     };
     const pastedIds = parseIdPaste(raw);
     const pasted = pastedIds.valid;
+    const messageRevision = useRef(0);
     const targeted = parseIdPaste(messageIds).valid;
     const importLink = hasLink(`${title} ${body}`);
     const messageLink = hasLink(`${messageTitle} ${messageBody}`);
@@ -321,25 +327,28 @@ export default function Submissions() {
         let removed = 0;
         return run(
             async () => {
-                // short chunks keep the request URL small
-                for (let i = 0; i < last.eventIds.length; i += 200) {
-                    const { data, error } = await supabase
-                        .from("application_events")
-                        .delete()
-                        .eq("application_id", application.id)
-                        .in("id", last.eventIds.slice(i, i + 200))
-                        .select("id");
-                    if (error)
-                        throw new ActionError(
-                            removed
-                                ? `Only ${removed} entries were removed before an error. Reload and check the list.`
-                                : "Nothing was removed. Try again.",
-                        );
-                    removed += data?.length ?? 0;
+                try {
+                    // short chunks keep the request URL small
+                    for (let i = 0; i < last.eventIds.length; i += 200) {
+                        const { data, error } = await supabase
+                            .from("application_events")
+                            .delete()
+                            .eq("application_id", application.id)
+                            .in("id", last.eventIds.slice(i, i + 200))
+                            .select("id");
+                        if (error)
+                            throw new ActionError(
+                                removed
+                                    ? `Only ${removed} entries were removed before an error. Reload and check the list.`
+                                    : "Nothing was removed. Try again.",
+                            );
+                        removed += data?.length ?? 0;
+                    }
+                    setLastImport(null);
+                    setReport(null);
+                } finally {
+                    refresh();
                 }
-                setLastImport(null);
-                setReport(null);
-                events.reload();
             },
             () =>
                 `Import undone: ${removed} ${removed === 1 ? "entry" : "entries"} removed.`,
@@ -416,7 +425,7 @@ export default function Submissions() {
         </div>
     );
     return (
-        <div className="space-y-8">
+        <div className="space-y-8 scroll-mt-28" id="submissions">
             <ItemList height="auto" title="Import IDs" icon="bx-import">
                 <form
                     ref={importForm}
@@ -426,7 +435,11 @@ export default function Submissions() {
                         void importIds(pasted, kind, title, body, (result) => {
                             setReport(result);
                             // invalid IDs stay in the box to fix
-                            setRaw(pastedIds.invalid.join("\n"));
+                            setRaw((current) =>
+                                current === raw
+                                    ? pastedIds.invalid.join("\n")
+                                    : current,
+                            );
                             setLeftover(pastedIds.invalid);
                             setLastImport(
                                 result.inserted > 0
@@ -510,7 +523,7 @@ export default function Submissions() {
                     <div>
                         <MarkupEditor
                             rich
-                            uploadImage={uploadApplyImage}
+
                             tall
                             label="Event message (optional)"
                             markdown={body}
@@ -575,6 +588,7 @@ export default function Submissions() {
                     className="space-y-6 p-5"
                     onSubmit={(event) => {
                         event.preventDefault();
+                        const submittedRevision = messageRevision.current;
                         void importIds(
                             targeted,
                             messageKind,
@@ -582,6 +596,11 @@ export default function Submissions() {
                             messageBody,
                             (result) => {
                                 setMessageReport(result);
+                                if (
+                                    submittedRevision !==
+                                    messageRevision.current
+                                )
+                                    return;
                                 setMessageIds("");
                                 setMessageBody("");
                                 setSent((n) => n + 1);
@@ -592,13 +611,17 @@ export default function Submissions() {
                     <IdListField
                         label="Send to these Anonymity IDs"
                         value={messageIds}
-                        onChange={setMessageIds}
+                        onChange={(value) => {
+                            messageRevision.current++;
+                            setMessageIds(value);
+                        }}
                     />
                     <SelectField
                         label="Message type"
                         value={messageKind}
                         onChange={(value) => {
                             const next = value as Kind;
+                            messageRevision.current++;
                             setMessageKind(next);
                             setMessageTitle(kindLabels[next]);
                         }}
@@ -611,19 +634,23 @@ export default function Submissions() {
                         maxLength={200}
                         required
                         fullWidth
-                        onChange={(event) =>
-                            setMessageTitle(event.target.value)
-                        }
+                        onChange={(event) => {
+                            messageRevision.current++;
+                            setMessageTitle(event.target.value);
+                        }}
                     />
                     <div>
                         <MarkupEditor
                             rich
-                            uploadImage={uploadApplyImage}
+
                             tall
                             key={`message-${sent}`}
                             label="Message"
                             markdown={messageBody}
-                            onChange={setMessageBody}
+                            onChange={(value) => {
+                                messageRevision.current++;
+                                setMessageBody(value);
+                            }}
                         />
                         <p
                             className={`mt-1 text-xs ${messageLink ? "text-red" : "text-typography-2"}`}
@@ -694,7 +721,7 @@ export default function Submissions() {
                         rich
                         uploadImage={uploadApplyImage}
                         tall
-                        key={`broadcast-${sent}`}
+                        key={`broadcast-${broadcastSent}`}
                         label="Broadcast message"
                         markdown={broadcastBody}
                         onChange={setBroadcastBody}
@@ -815,8 +842,8 @@ export default function Submissions() {
                                     });
                                     setBroadcastTitle("");
                                     setBroadcastBody("");
-                                    setSent((n) => n + 1);
-                                    events.reload();
+                                    setBroadcastSent((n) => n + 1);
+                                    refresh();
                                 }, "Broadcast posted.");
                                 if (posted) setConfirmBroadcast(false);
                             }}
@@ -898,7 +925,7 @@ export default function Submissions() {
                                         .select("id");
                                     if (error || !data?.length)
                                         throw new Error();
-                                    events.reload();
+                                    refresh();
                                 }, "Entry deleted.");
                                 if (removed) setDeleting(null);
                             }}

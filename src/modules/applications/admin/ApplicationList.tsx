@@ -38,11 +38,21 @@ export default function ApplicationList() {
     const [search, setSearch] = useState("");
     const loader = useCallback(async () => {
         const [apps, counts, results] = await Promise.all([
-            supabase
-                .from("applications")
-                .select(LIST_COLUMNS)
-                .order("created_at", { ascending: false }),
-            supabase.rpc("get_application_submission_counts"),
+            fetchAll<ListedApplication>((from, to) =>
+                supabase
+                    .from("applications")
+                    .select(LIST_COLUMNS)
+                    .order("created_at", { ascending: false })
+                    .order("id")
+                    .range(from, to),
+            ),
+            fetchAll<{ application_id: number; submitted: number }>(
+                (from, to) =>
+                    supabase
+                        .rpc("get_application_submission_counts")
+                        .order("application_id")
+                        .range(from, to),
+            ),
             fetchAll<{ application_id: number; decision: string }>((from, to) =>
                 supabase
                     .from("application_results")
@@ -52,17 +62,14 @@ export default function ApplicationList() {
                     .range(from, to),
             ),
         ]);
-        if (apps.error || counts.error) throw new Error();
+
         const byApp = new Map<number, Counts>();
         const entry = (id: number) => {
             if (!byApp.has(id))
                 byApp.set(id, { submitted: 0, accepted: 0, rejected: 0 });
             return byApp.get(id)!;
         };
-        for (const row of (counts.data ?? []) as {
-            application_id: number;
-            submitted: number;
-        }[])
+        for (const row of counts)
             entry(row.application_id).submitted = Number(row.submitted);
         for (const row of results)
             if (row.decision === "accepted")
@@ -70,7 +77,7 @@ export default function ApplicationList() {
             else if (row.decision === "rejected")
                 entry(row.application_id).rejected++;
         return {
-            applications: (apps.data ?? []) as unknown as ListedApplication[],
+            applications: apps,
             counts: byApp,
         };
     }, []);

@@ -24,7 +24,7 @@ const byCode: Record<string, string> = {
     cooldown:
         "No email was sent. Viewers were emailed less than 10 minutes ago. Wait a few minutes, then try again.",
     duplicate:
-        "No email was sent. This exact email was already sent to these viewers. Change the subject or message to send something new.",
+        "No email was sent. This email was already attempted. Check delivery before trying again.",
     too_few:
         "No email was sent. Fewer than 5 people viewed this application, so their emails stay hidden.",
 };

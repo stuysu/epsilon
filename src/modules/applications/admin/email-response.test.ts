@@ -15,7 +15,7 @@ describe("readEmailResponse", () => {
     it("explains refusals by code", async () => {
         for (const [status, code, text] of [
             [429, "cooldown", "less than 10 minutes"],
-            [409, "duplicate", "already sent"],
+            [409, "duplicate", "already attempted"],
             [409, "too_few", "Fewer than 5"],
             [409, "open", "after the application closes"],
         ] as const) {

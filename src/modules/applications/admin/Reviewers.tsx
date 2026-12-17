@@ -260,9 +260,9 @@ export default function Reviewers() {
                         <strong className="text-typography-1">
                             {name(removing)}
                         </strong>{" "}
-                        ({removing.email}) will no longer be able to manage{" "}
-                        {application.title}. Their Applications permission isn’t
-                        affected.
+                        ({removing.email}) will lose the reviewer grant for{" "}
+                        {application.title}. Site admins keep access. This does
+                        not change their site permissions.
                     </p>
                 )}
             </ContentDialog>

@@ -15,7 +15,7 @@ const disclosures: {
         icon: "bx-hide",
         paragraphs: [
             "Each application has a 12-byte Application ID, written as 24 hexadecimal characters.",
-            "The first time you set up, your browser uses the Web Crypto API to make an Anonymity Secret of 20 random bytes, written as 40 hexadecimal characters. Secrets made by the old applications site can be shorter, and they still work. The secret is saved in your Google Drive and loaded in your browser when you need it; it never leaves your browser.",
+            "The first time you set up, your browser uses the Web Crypto API to make an Anonymity Secret of 20 random bytes, written as 40 hexadecimal characters. Secrets made by the old applications site can be shorter, and they still work. Your browser saves the secret in Google Drive and reads it back when needed. Epsilon’s servers receive the file ID but never the secret.",
             "To make your Anonymity ID for an application, your browser joins the Application ID and your secret, runs SHA-256 on the result, and keeps the first eight characters. That’s enough to tell applicants apart for one application. Each application has its own ID, so copy the ID from the right application’s page.",
             "Keep your Anonymity IDs private: anyone who has one can see that application’s updates and result.",
             "When you apply, Epsilon’s server privately notes which Anonymity ID is yours for that application. Organizers and reviewers can’t see this: they only ever see IDs. It lets Epsilon email you when you have an update or your result is ready, and show your updates on any device without reconnecting Google Drive. The email only names the application; the update itself stays on Epsilon.",
@@ -77,9 +77,7 @@ const disclosures: {
 export default function Disclosures() {
     usePageMeta("SU Applications FAQs - Epsilon");
     const { hash } = useLocation();
-    const [open, setOpen] = useState<Set<string>>(
-        () => new Set(hash ? [decodeURIComponent(hash.slice(1))] : []),
-    );
+    const [open, setOpen] = useState(new Set<string>());
     const toggle = (id: string) =>
         setOpen((current) => {
             const next = new Set(current);
@@ -88,10 +86,18 @@ export default function Disclosures() {
         });
     // the router doesn't scroll to #anchors itself
     useEffect(() => {
-        if (hash)
-            document
-                .getElementById(decodeURIComponent(hash.slice(1)))
-                ?.scrollIntoView();
+        let id: string;
+        try {
+            id = decodeURIComponent(hash.slice(1));
+        } catch {
+            return;
+        }
+        if (!disclosures.some((item) => item.id === id)) return;
+        const frame = requestAnimationFrame(() => {
+            setOpen((current) => new Set(current).add(id));
+            document.getElementById(id)?.scrollIntoView();
+        });
+        return () => cancelAnimationFrame(frame);
     }, [hash]);
     return (
         <MotionConfig reducedMotion="user">

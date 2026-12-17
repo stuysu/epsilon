@@ -1,3 +1,4 @@
+import useCachedQuery, { invalidate, unwrap } from "../../lib/useCachedQuery";
 import {
     createContext,
     useCallback,
@@ -71,8 +72,8 @@ export function StudentDataProvider({
     const [linked, setLinked] = useState<{
         links: Store["links"];
         events: Store["events"];
-        checkedAt: string | null;
-    }>({ links: {}, events: {}, checkedAt: null });
+        checkedAt: Store["checkedAt"];
+    }>({ links: {}, events: {}, checkedAt: {} });
     const requests = useRef(new WeakMap<object, Map<string, Promise<void>>>());
     const latestOwner = useRef<unknown>(getAnonymityId);
     const lifetime = useRef(0);
@@ -142,53 +143,74 @@ export function StudentDataProvider({
     const fetchLinked = useCallback(
         (applications: Target[]): Promise<void> => {
             const version = lifetime.current;
-            return dedupe(shared.current, "linked", async () => {
-                const [links, updates] = await Promise.all([
-                    supabase.rpc("get_my_links"),
-                    supabase.rpc("get_my_linked_updates"),
-                ]);
-                if (lifetime.current !== version) return;
-                if (links.error) throw new Error("Unable to load links");
-                const byId = new Map(
-                    applications.map((item) => [item.id, item.public_id]),
-                );
-                const next: Store["links"] = {};
-                const events: Store["events"] = {};
-                for (const row of (links.data ?? []) as ({
-                    application_id: number;
-                } & Link)[]) {
-                    const publicId = byId.get(row.application_id);
-                    if (!publicId) continue;
-                    next[publicId] = {
-                        released: row.released,
-                        viewed: row.viewed,
-                    };
-                    events[publicId] = [];
-                }
-                // over the hourly limit, the links still load without updates
-                for (const row of (updates.data ?? []) as (ApplicationEvent & {
-                    application_id: number;
-                })[]) {
-                    const publicId = byId.get(row.application_id);
-                    if (!publicId || row.is_broadcast) continue;
-                    (events[publicId] ??= []).push({
-                        kind: row.kind,
-                        title: row.title,
-                        body_md: row.body_md,
-                        created_at: row.created_at,
-                        is_broadcast: false,
-                    });
-                }
-                setLinked((current) => ({
-                    links: { ...current.links, ...next },
-                    events: updates.error
-                        ? current.events
-                        : { ...current.events, ...events },
-                    checkedAt: updates.error
-                        ? current.checkedAt
-                        : new Date().toISOString(),
-                }));
-            });
+            return dedupe(
+                shared.current,
+                "linked:" +
+                    applications
+                        .map((item) => item.public_id)
+                        .sort()
+                        .join(","),
+                async () => {
+                    const [links, updates] = await Promise.all([
+                        supabase.rpc("get_my_links"),
+                        supabase.rpc("get_my_linked_updates"),
+                    ]);
+                    if (lifetime.current !== version) return;
+                    if (links.error) throw new Error("Unable to load links");
+                    const byId = new Map(
+                        applications.map((item) => [item.id, item.public_id]),
+                    );
+                    const next: Store["links"] = {};
+                    const events: Store["events"] = {};
+                    for (const row of (links.data ?? []) as ({
+                        application_id: number;
+                    } & Link)[]) {
+                        const publicId = byId.get(row.application_id);
+                        if (!publicId) continue;
+                        next[publicId] = {
+                            released: row.released,
+                            viewed: row.viewed,
+                        };
+                        events[publicId] = [];
+                    }
+                    // over the hourly limit, the links still load without updates
+                    for (const row of (updates.data ??
+                        []) as (ApplicationEvent & {
+                        application_id: number;
+                    })[]) {
+                        const publicId = byId.get(row.application_id);
+                        if (!publicId || row.is_broadcast) continue;
+                        (events[publicId] ??= []).push({
+                            kind: row.kind,
+                            title: row.title,
+                            body_md: row.body_md,
+                            created_at: row.created_at,
+                            is_broadcast: false,
+                        });
+                    }
+                    setLinked((current) => ({
+                        links: { ...current.links, ...next },
+                        events: updates.error
+                            ? current.events
+                            : { ...current.events, ...events },
+                        checkedAt: updates.error
+                            ? current.checkedAt
+                            : {
+                                  ...current.checkedAt,
+                                  ...Object.fromEntries(
+                                      Object.keys(events).map((id) => [
+                                          id,
+                                          new Date().toISOString(),
+                                      ]),
+                                  ),
+                              },
+                    }));
+                    if (updates.error)
+                        throw new StatusError(
+                            "We couldn’t refresh your updates. Please try again.",
+                        );
+                },
+            );
         },
         [dedupe],
     );
@@ -316,14 +338,7 @@ export function StudentDataProvider({
                 // what this tab checked with the ID wins over the server's copy
                 events: { ...linked.events, ...current.events },
                 checkedAt: {
-                    ...(linked.checkedAt
-                        ? Object.fromEntries(
-                              Object.keys(linked.events).map((key) => [
-                                  key,
-                                  linked.checkedAt as string,
-                              ]),
-                          )
-                        : {}),
+                    ...linked.checkedAt,
                     ...current.checkedAt,
                 },
                 broadcasts,
@@ -385,55 +400,55 @@ export function useApplication(slug: string | undefined) {
         retry: () => setRevision((current) => current + 1),
     };
 }
-export function useApplicationListings() {
-    const [applications, setApplications] = useState<ApplicationListing[]>([]);
-    const [settings, setSettings] = useState<ApplySettings | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);
-    const [revision, setRevision] = useState(0);
-    useEffect(() => {
-        let cancelled = false;
-        // fetches; shows loading until the response arrives
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setLoading(true);
-        setError(false);
-        void (async () => {
-            try {
-                const [list, hero] = await Promise.all([
-                    supabase
-                        .from("applications_public")
-                        .select(LISTING_COLUMNS)
-                        .in("status", ["open", "closed", "results_released"])
-                        .order("deadline", {
-                            ascending: true,
-                            nullsFirst: false,
-                        }),
-                    supabase
-                        .from("apply_settings")
-                        .select("hero_title,hero_subtitle,hero_image_path")
-                        .eq("id", 1)
-                        .single(),
-                ]);
-                if (cancelled) return;
-                setError(Boolean(list.error || hero.error));
-                setApplications((list.data ?? []) as ApplicationListing[]);
-                setSettings(hero.data);
-            } catch {
-                if (!cancelled) setError(true);
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [revision]);
+const listingsKey = ["apply", "listings"] as const;
+const noListings: ApplicationListing[] = [];
+let listingsRevision = 0;
+
+export function invalidateApplicationListings() {
+    listingsRevision++;
+    invalidate(listingsKey);
+}
+
+async function loadListings(): Promise<{
+    applications: ApplicationListing[];
+    settings: ApplySettings;
+}> {
+    const revision = listingsRevision;
+    const [list, hero] = await Promise.all([
+        supabase
+            .from("applications_public")
+            .select(LISTING_COLUMNS)
+            .in("status", ["open", "closed", "results_released"])
+            .order("deadline", {
+                ascending: true,
+                nullsFirst: false,
+            }),
+        supabase
+            .from("apply_settings")
+            .select("hero_title,hero_subtitle,hero_image_path")
+            .eq("id", 1)
+            .single(),
+    ]);
+    // A save during this request can make even a new response obsolete.
+    if (revision !== listingsRevision) return loadListings();
     return {
-        applications,
-        settings,
+        applications: unwrap(list) as ApplicationListing[],
+        settings: unwrap(hero),
+    };
+}
+
+export function useApplicationListings() {
+    const { data, loading, error, refetch } = useCachedQuery(
+        listingsKey,
+        loadListings,
+        { staleTime: 30_000 },
+    );
+    return {
+        applications: data?.applications ?? noListings,
+        settings: data?.settings ?? null,
         loading,
-        error,
-        retry: () => setRevision((current) => current + 1),
+        error: Boolean(error),
+        retry: refetch,
     };
 }
 // open applications this account started on this device, besides one

@@ -9,7 +9,7 @@ import { markStarted } from "../lib/local";
 import { button, caption, focus } from "./common";
 import AnonymityIdBox from "./AnonymityIdBox";
 import { useStudentData } from "../data";
-const recordedViews = new Set<string>();
+const pendingViews = new Map<string, Promise<boolean>>();
 // the Anonymity ID and the Google Form, shown on the application page
 export default function ApplyPanel({
     application,
@@ -68,26 +68,33 @@ export default function ApplyPanel({
     const recordView = useCallback(async () => {
         if (application.anonymity !== "hybrid") return;
         const key = `epsilon.apply.viewed.${user.id}.${application.public_id}`;
-        if (recordedViews.has(key)) return;
         try {
-            if (sessionStorage.getItem(key)) return;
+            if (sessionStorage.getItem(key) === "confirmed") return;
         } catch {
-            /* Memory fallback. */
+            /* Storage unavailable. */
         }
-        recordedViews.add(key);
+        let request = pendingViews.get(key);
+        if (!request) {
+            request = (async () => {
+                const { data, error } = await supabase.rpc(
+                    "record_application_view",
+                    { p_application_id: application.id },
+                );
+                if (error) throw error;
+                return data === true;
+            })().finally(() => pendingViews.delete(key));
+            pendingViews.set(key, request);
+        }
         try {
-            const { error } = await supabase.rpc("record_application_view", {
-                p_application_id: application.id,
-            });
-            if (error) throw new Error();
-            try {
-                sessionStorage.setItem(key, "1");
-            } catch {
-                /* Memory fallback. */
+            if (await request) {
+                try {
+                    sessionStorage.setItem(key, "confirmed");
+                } catch {
+                    /* Retry on next visit. */
+                }
             }
             setViewError(false);
         } catch {
-            recordedViews.delete(key);
             setViewError(true);
         }
     }, [application.id, application.public_id, application.anonymity, user.id]);

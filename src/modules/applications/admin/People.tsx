@@ -93,7 +93,7 @@ function Collapsible({
     );
 }
 
-export default function People() {
+export default function People({ revision }: { revision: number }) {
     const { application, reload: reloadWorkspace } = useWorkspace();
     const { busy, run } = useAction();
     const [subject, setSubject] = useState("");
@@ -164,7 +164,7 @@ export default function People() {
             counts: null,
         };
     }, [application.id, released]);
-    const { data, error, loading, reload } = useAdminLoad(loader);
+    const { data, error, loading, reload } = useAdminLoad(loader, revision);
     const emailLoader = useCallback(async () => {
         if (application.anonymity !== "hybrid" || viewersHidden || !readEmails)
             return null;
@@ -254,12 +254,12 @@ export default function People() {
                     <ul className="list-disc space-y-1 pl-5">
                         <li>
                             {data.counts.submitted} submitted IDs imported (
-                            <Link
+                            <a
                                 className="text-typography-1 underline underline-offset-4"
-                                to={`/apply/admin/${application.id}/applicants`}
+                                href="#submissions"
                             >
                                 Submissions
-                            </Link>
+                            </a>
                             )
                         </li>
                         <li>
@@ -499,7 +499,8 @@ export default function People() {
                     </p>
                     <p>
                         Each email can be sent once, at most every 10 minutes.
-                        Copy the list to send the rest yourself.
+                        The copied list includes every viewer. Check delivery
+                        before resending to avoid duplicates.
                     </p>
                 </div>
             )}

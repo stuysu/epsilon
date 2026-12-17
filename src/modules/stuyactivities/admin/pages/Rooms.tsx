@@ -128,7 +128,7 @@ const Rooms = () => {
     const { hash } = useLocation();
     const linked = /^#room-(\d+)$/.exec(hash)?.[1];
     const [outlined, setOutlined] = useState<number | null>(null);
-    const roomsLoaded = rooms.length > 0;
+    const roomsLoaded = rooms.some((room) => String(room.id) === linked);
     useEffect(() => {
         if (!linked || !roomsLoaded) return;
         const el = document.getElementById(`room-${linked}`);

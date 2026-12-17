@@ -1,5 +1,5 @@
 import "./styles/app.css";
-import { BrowserRouter } from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { ThemeProvider } from "./contexts/ThemeProvider";
 import UserProvider from "./contexts/UserProvider";
 import InvitesProvider from "./contexts/InvitesProvider";
@@ -46,6 +46,21 @@ const SnackbarOverride = forwardRef<HTMLDivElement, CustomContentProps>(
     ),
 );
 
+const router = createBrowserRouter([
+    {
+        path: "*",
+        element: (
+            <>
+                <ScrollToTopOnNavigate />
+                <UserProvider>
+                    <InvitesProvider>
+                        <Pages />
+                    </InvitesProvider>
+                </UserProvider>
+            </>
+        ),
+    },
+]);
 const App = () => {
     return (
         // animations of position and size are skipped for reduced motion
@@ -64,14 +79,7 @@ const App = () => {
                     maxSnack={3}
                     autoHideDuration={5000}
                 >
-                    <BrowserRouter>
-                        <ScrollToTopOnNavigate />
-                        <UserProvider>
-                            <InvitesProvider>
-                                <Pages />
-                            </InvitesProvider>
-                        </UserProvider>
-                    </BrowserRouter>
+                    <RouterProvider router={router} />
                 </SnackbarProvider>
             </ThemeProvider>
         </MotionConfig>

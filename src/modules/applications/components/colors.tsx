@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
     POPOVER,
     popoverPrimary,
@@ -53,6 +54,11 @@ export function ColorPicker({
     const known = COLORS.some(([hex]) => hex === value);
     const custom = Boolean(value && !known);
     const { open, setOpen, box, panel, style } = usePopover();
+    const trigger = useRef<HTMLButtonElement>(null);
+    const close = () => {
+        setOpen(false);
+        trigger.current?.focus();
+    };
     const swatch = (selected: boolean) =>
         `h-7 w-7 rounded-full outline-offset-2 transition-transform hover:scale-110 motion-reduce:transition-none ${
             selected ? "outline outline-2 outline-typography-1" : ""
@@ -76,6 +82,7 @@ export function ColorPicker({
                 <div ref={box} className="relative">
                     <button
                         type="button"
+                        ref={trigger}
                         aria-label="Custom color"
                         aria-expanded={open}
                         aria-pressed={custom}
@@ -97,6 +104,12 @@ export function ColorPicker({
                     {open && (
                         <div
                             role="dialog"
+                            onKeyDown={(event) => {
+                                if (event.key === "Escape") {
+                                    event.stopPropagation();
+                                    close();
+                                }
+                            }}
                             aria-label="Custom color"
                             ref={panel}
                             style={style}
@@ -111,7 +124,7 @@ export function ColorPicker({
                                     type="button"
                                     onClick={() => {
                                         onChange(null);
-                                        setOpen(false);
+                                        close();
                                     }}
                                     className={popoverSecondary}
                                 >
@@ -119,7 +132,7 @@ export function ColorPicker({
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => setOpen(false)}
+                                    onClick={close}
                                     className={popoverPrimary}
                                 >
                                     Done

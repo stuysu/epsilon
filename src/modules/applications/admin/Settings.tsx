@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AsyncButton from "../../../components/ui/buttons/AsyncButton";
 import { supabase } from "../../../lib/supabaseClient";
 import { LoadError, PageLoading } from "../components/common";
-import { TextField, useAction, useAdminLoad } from "./shared";
+import { ActionError, TextField, useAction, useAdminLoad } from "./shared";
 import { useUnsavedPrompt } from "../components/UnsavedPrompt";
 export default function Settings() {
     const loader = useCallback(async () => {
@@ -19,6 +19,11 @@ export default function Settings() {
     const [title, setTitle] = useState("");
     const [subtitle, setSubtitle] = useState("");
     const [image, setImage] = useState("");
+    const [baseline, setBaseline] = useState({
+        title: "",
+        subtitle: "",
+        image: "",
+    });
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState("");
     useEffect(() => {
@@ -28,31 +33,44 @@ export default function Settings() {
             setTitle(query.data.hero_title ?? "");
             setSubtitle(query.data.hero_subtitle ?? "");
             setImage(query.data.hero_image_path ?? "");
+            setBaseline({
+                title: query.data.hero_title ?? "",
+                subtitle: query.data.hero_subtitle ?? "",
+                image: query.data.hero_image_path ?? "",
+            });
         }
     }, [query.data]);
-    const saved = query.data?.hero_image_path ?? "";
+    const saved = baseline.image;
     const saveSettings = () =>
         run(async () => {
-            const { error } = await supabase
+            if (uploading)
+                throw new ActionError("Wait for the upload to finish.");
+            const { data, error } = await supabase
                 .from("apply_settings")
                 .update({
                     hero_title: title.trim() || null,
                     hero_subtitle: subtitle.trim() || null,
                     hero_image_path: image || null,
                 })
-                .eq("id", 1);
-            if (error) throw new Error();
-            const previous = query.data?.hero_image_path;
+                .eq("id", 1)
+                .select("id")
+                .single();
+            if (error || !data) throw new Error();
+            const previous = saved;
+            setBaseline({ title, subtitle, image });
             if (previous && previous !== image)
                 void supabase.storage.from("apply").remove([previous]);
-            query.reload();
         }, "Banner saved.");
     const dirty =
         !!query.data &&
-        (title !== (query.data.hero_title ?? "") ||
-            subtitle !== (query.data.hero_subtitle ?? "") ||
-            image !== (query.data.hero_image_path ?? ""));
-    const unsavedPrompt = useUnsavedPrompt(dirty, saveSettings);
+        (title !== baseline.title ||
+            subtitle !== baseline.subtitle ||
+            image !== saved);
+    const unsavedPrompt = useUnsavedPrompt(
+        dirty,
+        saveSettings,
+        JSON.stringify([title, subtitle, image]),
+    );
     if (query.loading) return <PageLoading />;
     if (query.error) return <LoadError retry={query.reload} />;
     const upload = async (file: File) => {
@@ -79,7 +97,7 @@ export default function Settings() {
                 .upload(path, file, { contentType: file.type, upsert: false });
             if (error) throw new Error();
             // an upload that was never saved is dropped when replaced
-            if (image && image !== query.data?.hero_image_path)
+            if (image && image !== saved)
                 void supabase.storage.from("apply").remove([image]);
             setImage(path);
         } catch {

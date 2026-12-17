@@ -81,7 +81,7 @@ export default function Info() {
             )}
             <section className="mt-12">
                 <h3 className={`mb-4 ${sectionHeading}`}>Activity</h3>
-                <Activity />
+                <Activity key={app.status} />
             </section>
         </>
     );
