@@ -13,8 +13,9 @@ X-Frame-Options = "DENY"
 X-Content-Type-Options = "nosniff"
 Referrer-Policy = "strict-origin-when-cross-origin"
 Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-# report-only until a production run shows no violations, then rename to Content-Security-Policy
-Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://use.typekit.net https://p.typekit.net; font-src 'self' data: https://use.typekit.net; img-src 'self' data: blob: https:; media-src 'self'; connect-src 'self' https://base.stuysu.org wss://base.stuysu.org https://alert.stuysu.org https://cloudflareinsights.com; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+# report-only until a production run shows no violations, then rename to Content-Security-Policy.
+# SU Applications keeps its anonymity secret in sessionStorage, so enforcing this matters there.
+Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://use.typekit.net https://p.typekit.net https://accounts.google.com/gsi/style; font-src 'self' data: https://use.typekit.net; img-src 'self' data: blob: https:; media-src 'self'; connect-src 'self' https://base.stuysu.org wss://base.stuysu.org https://alert.stuysu.org https://cloudflareinsights.com https://accounts.google.com/gsi/ https://www.googleapis.com; worker-src 'self' blob:; frame-src https://accounts.google.com/gsi/; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
 
 # hashed build files never change
 [[headers]]

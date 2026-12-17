@@ -97,6 +97,7 @@ const TextField = ({
         "aria-describedby": helperText
             ? [props["aria-describedby"], helperId].filter(Boolean).join(" ")
             : props["aria-describedby"],
+        "aria-invalid": error || props["aria-invalid"] || undefined,
         ref: inputRef,
         required,
         disabled,

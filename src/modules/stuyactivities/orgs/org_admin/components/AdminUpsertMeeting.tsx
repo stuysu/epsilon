@@ -38,6 +38,7 @@ import {
     useRoomShareInvites,
     useMeetingPartners,
 } from "../../roomShare";
+import hasPermission from "../../../../../utils/hasPermission";
 
 // rooms, grants and faculty rarely change; booked rooms are always fetched fresh
 const LIST_STALE = 10 * 60_000;
@@ -565,7 +566,7 @@ const AdminUpsertMeeting = ({
 
         if (
             !isCoHost &&
-            !user.admin &&
+            !hasPermission(user, "ADMIN", "CLUBS") &&
             !keepsStartOfRunningMeeting &&
             startInstant.isBefore(dayjs())
         ) {

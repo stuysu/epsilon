@@ -15,6 +15,11 @@ export type MarkupEditorProps = {
     onSubmit?: () => unknown;
     // shown in the placeholder's shortcut hint, e.g. "send"
     submitVerb?: string;
+    // colors, alignment, indent, clear formatting and videos; only where the
+    // page's renderer supports them
+    rich?: boolean;
+    // adds an image button; returns the uploaded image's address
+    uploadImage?: (file: File) => Promise<string>;
 };
 
 // The shortcut hint only makes sense with a keyboard.

@@ -16,11 +16,13 @@ import { PUBLIC_URL, SUPPORT_EMAIL } from "../../../config/constants";
 import pressable from "../../../utils/pressable";
 import useOnChange from "../../../utils/useOnChange";
 import {
+    isApplyPath,
     isOpportunitiesPath,
     isStuyActivitiesPath,
     topNavItems,
 } from "../../../config/routes";
 import Divider from "../Divider";
+import { getLinks } from "../../../modules/stuyactivities/admin/links";
 import Avatar from "../Avatar";
 import useMediaQuery from "../../../utils/useMediaQuery";
 import { useInvites } from "../../../contexts/InvitesProvider";
@@ -36,7 +38,8 @@ const linkStyle: CSSProperties = {
 
 type TopNavItem = (typeof topNavItems)[number];
 
-const itemHref = (item: TopNavItem) => ("url" in item ? item.url : item.path);
+const itemHref = (item: TopNavItem): string =>
+    "url" in item ? String(item.url) : item.path;
 
 type ItemLinkProps = Omit<
     React.AnchorHTMLAttributes<HTMLAnchorElement>,
@@ -213,6 +216,7 @@ const FOCUS_RING_INSET =
 
 const NavBar: FC = () => {
     const user = useContext(UserContext);
+    const siteAdmin = user?.signed_in && getLinks(user, "site").length > 0;
     const inviteCount = useInvites().invites.length;
     const { enqueueSnackbar } = useSnackbar();
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -399,6 +403,8 @@ const NavBar: FC = () => {
     const getActivePaths = (item: TopNavItem): string[] => [item.path];
 
     const isPageOptnActive = (item: TopNavItem): boolean => {
+        if (!item.external && item.path === "/apply")
+            return isApplyPath(location.pathname);
         if (!item.external && item.path === "/stuyactivities") {
             if (isOrgPage) return true;
             return isStuyActivitiesPath(location.pathname);
@@ -447,6 +453,8 @@ const NavBar: FC = () => {
         }
 
         const currentIndex = itemsToRender.findIndex((item) => {
+            if (!item.external && item.path === "/apply")
+                return isApplyPath(location.pathname);
             if (!item.external && item.path === "/stuyactivities") {
                 return isStuyActivitiesPath(location.pathname) || isOrgPage;
             }
@@ -644,6 +652,30 @@ const NavBar: FC = () => {
                                 </span>
                             </ItemLink>
 
+                            {siteAdmin && (
+                                <ItemLink
+                                    aria-current={
+                                        location.pathname.startsWith("/admin")
+                                            ? "page"
+                                            : undefined
+                                    }
+                                    className={`flex items-center gap-2 py-1 cursor-pointer sm:hover:text-typography-1 transition-colors ${FOCUS_RING} ${
+                                        location.pathname.startsWith("/admin")
+                                            ? "text-typography-1"
+                                            : "text-typography-2"
+                                    }`}
+                                    to="/admin"
+                                    focusable={moreOpen}
+                                    onClick={() => setMoreOpen(false)}
+                                >
+                                    <i
+                                        className="bx bx-shield-quarter"
+                                        aria-hidden="true"
+                                    />
+                                    <span className="important">Admin</span>
+                                </ItemLink>
+                            )}
+
                             <div
                                 className={`flex items-center gap-2 py-1 cursor-pointer text-red sm:hover:brightness-90 transition-[filter,color] ${FOCUS_RING}`}
                                 {...pressable(
@@ -810,6 +842,18 @@ const NavBar: FC = () => {
                                 >
                                     Communications
                                 </ItemLink>
+                                {siteAdmin && (
+                                    <ItemLink
+                                        style={{
+                                            fontVariationSettings: "'wght' 700",
+                                        }}
+                                        className={`block text-[0.9rem] leading-[1.2rem] text-typography-2 cursor-pointer transition-colors sm:hover:text-typography-3 ${FOCUS_RING}`}
+                                        to="/admin"
+                                        focusable={drawerOpen}
+                                    >
+                                        Admin
+                                    </ItemLink>
+                                )}
                                 <Divider />
                                 <p
                                     style={{
@@ -930,6 +974,15 @@ const NavBar: FC = () => {
                                     aria-hidden="true"
                                 ></i>
                             </div>
+                            {!isMobile &&
+                                item.path === "/apply" &&
+                                isPageOptnActive(item) && (
+                                    <span
+                                        data-active-nav-underline
+                                        aria-hidden="true"
+                                        className="absolute inset-x-0 bottom-0 h-px bg-typography-1 pointer-events-none"
+                                    />
+                                )}
                             {!isMobile && (
                                 <span
                                     style={{
@@ -1008,8 +1061,8 @@ const NavBar: FC = () => {
                         </div>
                     )}
 
-                    {/* Animated underline */}
-                    {!isMobile && (
+                    {/* Apply owns its underline so fonts and layout changes cannot offset it. */}
+                    {!isMobile && !isApplyPath(location.pathname) && (
                         <div
                             className="absolute bottom-0 h-px bg-typography-1 pointer-events-none transition-[left,width] duration-300 motion-reduce:transition-none"
                             style={{

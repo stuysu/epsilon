@@ -475,6 +475,35 @@
     --md-fill: color-mix(in srgb, var(--text-primary) 8%, transparent);
     --md-mark: color-mix(in srgb, #ffd400 40%, transparent);
 }
+.markup .markup-image {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+}
+.markup .markup-video {
+    display: flex;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--divider);
+    border-radius: 0.75rem;
+}
+.markup .markup-video-button {
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-primary);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 150ms;
+}
+.markup .markup-video-button:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+.markup .markup-video-button i {
+    font-size: 2.5rem;
+    color: var(--beige);
+}
 .markup {
     overflow-wrap: anywhere;
 }
@@ -772,4 +801,88 @@
     .tag-strip-track {
         transition: none;
     }
+}
+
+/* the editor's own popups (link, table, menus) use the site's accent and
+   surfaces instead of the library's blue and gray */
+.markup-editor .mdxeditor,
+:root .mdxeditor-popup-container {
+    --accentBase: var(--bg-main);
+    --accentBgSubtle: color-mix(in srgb, var(--beige) 8%, transparent);
+    --accentBg: color-mix(in srgb, var(--beige) 12%, transparent);
+    --accentBgHover: color-mix(in srgb, var(--beige) 18%, transparent);
+    --accentBgActive: color-mix(in srgb, var(--beige) 24%, transparent);
+    --accentLine: color-mix(in srgb, var(--beige) 35%, transparent);
+    --accentBorder: color-mix(in srgb, var(--beige) 50%, transparent);
+    --accentBorderHover: var(--beige);
+    --accentSolid: var(--beige);
+    --accentSolidHover: color-mix(in srgb, var(--beige) 85%, white);
+    --accentText: var(--beige);
+    --accentTextContrast: var(--text-primary);
+}
+:root
+    .mdxeditor-popup-container
+    :is(
+        [class*="_linkDialogPopoverContent_"],
+        [class*="_tableColumnEditorPopoverContent_"],
+        [class*="_dialogContent_"],
+        [class*="_toolbarNodeKindSelectContainer_"],
+        [class*="_selectContainer_"]
+    ) {
+    background:
+        linear-gradient(var(--layer-secondary), var(--layer-secondary)),
+        var(--bg-main);
+    border: 1px solid var(--divider);
+    border-radius: 0.75rem;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+    color: var(--text-primary);
+}
+/* a solid popup surface; the layer colors are see-through */
+.solid-popover {
+    background:
+        linear-gradient(var(--layer-secondary), var(--layer-secondary)),
+        var(--bg-main);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+:root .mdxeditor-popup-container [class*="_linkDialogPopoverContent_"] {
+    padding: 0.75rem;
+}
+:root
+    .mdxeditor-popup-container
+    :is(input[type="text"], input[type="url"], input:not([type])) {
+    border-radius: 0.5rem;
+    border: 1px solid var(--divider);
+    background: var(--bg-main);
+    color: var(--text-primary);
+    outline: none;
+}
+:root
+    .mdxeditor-popup-container
+    :is(input[type="text"], input[type="url"], input:not([type])):focus {
+    border-color: var(--beige);
+}
+:root .mdxeditor-popup-container [class*="_primaryButton_"] {
+    background: var(--beige);
+    color: #111;
+    border: none;
+    border-radius: 0.5rem;
+    font-weight: 600;
+}
+:root .mdxeditor-popup-container [class*="_secondaryButton_"] {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--divider);
+    border-radius: 0.5rem;
+}
+:root .mdxeditor-popup-container [class*="_secondaryButton_"]:hover {
+    color: var(--text-primary);
+}
+:root .mdxeditor-popup-container label {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+/* the library's image dialog edits sizes and URLs we don't use; delete stays */
+.mdxeditor [class*="_editImageButton_"] {
+    display: none;
 }

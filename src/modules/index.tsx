@@ -10,7 +10,11 @@ import Index from "./home";
 import NavBar from "../components/ui/navigation/NavBar";
 import SubNavBar from "../components/ui/navigation/SubNavBar";
 import { ThemeContext } from "../contexts/ThemeProvider";
-import { isOpportunitiesPath, isStuyActivitiesPath } from "../config/routes";
+import {
+    isApplyPath,
+    isOpportunitiesPath,
+    isStuyActivitiesPath,
+} from "../config/routes";
 import RouteErrorBoundary from "../components/RouteErrorBoundary";
 
 // the footer gives the year in Roman numerals
@@ -42,6 +46,7 @@ const FULL_BLEED = [
     "/about",
     "/arista-landing",
     "/opportunities",
+    "/apply",
 ];
 
 const CalendarIndex = lazy(() => import("./calendar"));
@@ -49,6 +54,7 @@ const AboutIndex = lazy(() => import("./about"));
 const Regulations = lazy(() => import("./stuyactivities/Regulations"));
 const Support = lazy(() => import("./stuyactivities/Support"));
 const Arista = lazy(() => import("./arista"));
+const ApplyRouter = lazy(() => import("./applications"));
 const Catalog = lazy(() => import("./stuyactivities/Catalog"));
 const Vote = lazy(() => import("./voting/index"));
 const CommsSettings = lazy(() => import("./user/./CommsSettings"));
@@ -107,7 +113,8 @@ const Pages = () => {
                     <header
                         className={
                             isStuyActivitiesPath(location.pathname) ||
-                            isOpportunitiesPath(location.pathname)
+                            isOpportunitiesPath(location.pathname) ||
+                            isApplyPath(location.pathname)
                                 ? "phone-sticky max-sm:z-1000"
                                 : undefined
                         }
@@ -180,12 +187,20 @@ const Pages = () => {
                                     Component={Support}
                                 />
                                 <Route
+                                    path={"/stuyactivities/admin/*"}
+                                    element={<AdminRouter area="clubs" />}
+                                />
+                                <Route
                                     path={"/admin/*"}
-                                    Component={AdminRouter}
+                                    element={<AdminRouter area="site" />}
                                 />
                                 <Route
                                     path={"/opportunities/*"}
                                     Component={OpportunitiesRouter}
+                                />
+                                <Route
+                                    path={"/apply/*"}
+                                    Component={ApplyRouter}
                                 />
                                 <Route
                                     path={"/:orgUrl/*"}

@@ -3,6 +3,7 @@ import {
     actorName,
     type AdminActionRow,
     categoryOf,
+    CLUB_ACTIONS,
     shortDate,
     summarize,
 } from "./activityLog";
@@ -95,5 +96,51 @@ describe("activity log", () => {
 
     it("shortens dates without shifting the day", () => {
         expect(shortDate("2026-12-09")).toBe("Dec 9");
+    });
+    it("describes permission changes", () => {
+        expect(
+            sentence(
+                row("grant_permission", { name: "Ali", permission: "CLUBS" }),
+            ),
+        ).toBe("gave Ali the Clubs permission");
+        expect(
+            sentence(
+                row("remove_permission", {
+                    name: "Ali",
+                    permission: "OPPORTUNITIES",
+                }),
+            ),
+        ).toBe("removed the Opportunities permission from Ali");
+        expect(categoryOf("grant_permission").key).toBe("permissions");
+    });
+});
+
+describe("CLUB_ACTIONS", () => {
+    // must match is_club_action() in database migration 067
+    it("holds the club actions and nothing site-wide", () => {
+        expect([...CLUB_ACTIONS].sort()).toEqual(
+            [
+                "approve_charter",
+                "reject_charter",
+                "approve_charter_edit",
+                "reject_charter_edit",
+                "delete_charter",
+                "issue_strike",
+                "delete_strike",
+                "create_room",
+                "update_room",
+                "delete_room",
+                "grant_room",
+                "remove_room_grant",
+                "force_reserve",
+                "block_rooms",
+                "unblock_room",
+                "post_announcement",
+                "edit_announcement",
+                "delete_announcement",
+                "pin_announcement",
+                "unpin_announcement",
+            ].sort(),
+        );
     });
 });

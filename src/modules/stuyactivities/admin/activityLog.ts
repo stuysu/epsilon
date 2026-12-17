@@ -1,3 +1,5 @@
+import { permissionLabel } from "./permissions";
+
 export type AdminActionRow = {
     id: number;
     action: string;
@@ -11,6 +13,8 @@ export type AdminActionRow = {
 
 export type Category = {
     key: string;
+    // clubs entries show in the Clubs admin log, the rest in the site log
+    area: "clubs" | "site";
     label: string;
     icon: string;
     color: string;
@@ -20,6 +24,7 @@ export type Category = {
 export const CATEGORIES: Category[] = [
     {
         key: "charters",
+        area: "clubs",
         label: "Charters",
         icon: "bx-file",
         color: "text-blue",
@@ -33,6 +38,7 @@ export const CATEGORIES: Category[] = [
     },
     {
         key: "strikes",
+        area: "clubs",
         label: "Strikes",
         icon: "bx-error",
         color: "text-red",
@@ -40,6 +46,7 @@ export const CATEGORIES: Category[] = [
     },
     {
         key: "rooms",
+        area: "clubs",
         label: "Modified Rooms",
         icon: "bx-door-open",
         color: "text-yellow",
@@ -53,6 +60,7 @@ export const CATEGORIES: Category[] = [
     },
     {
         key: "bookings",
+        area: "clubs",
         label: "Bookings & Blocks",
         icon: "bx-calendar-x",
         color: "text-orange-400",
@@ -60,13 +68,23 @@ export const CATEGORIES: Category[] = [
     },
     {
         key: "users",
+        area: "site",
         label: "Users",
         icon: "bx-user-plus",
         color: "text-green",
         actions: ["add_user", "add_users"],
     },
     {
+        key: "permissions",
+        area: "site",
+        label: "Permissions",
+        icon: "bx-key",
+        color: "text-teal-400",
+        actions: ["grant_permission", "remove_permission"],
+    },
+    {
         key: "announcements",
+        area: "clubs",
         label: "Announcements",
         icon: "bx-broadcast",
         color: "text-purple-500",
@@ -80,6 +98,7 @@ export const CATEGORIES: Category[] = [
     },
     {
         key: "valentines",
+        area: "site",
         label: "Valentines",
         icon: "bx-heart",
         color: "text-pink-500",
@@ -89,11 +108,17 @@ export const CATEGORIES: Category[] = [
 
 const OTHER: Category = {
     key: "other",
+    area: "site",
     label: "Other",
     icon: "bx-history",
     color: "text-typography-2",
     actions: [],
 };
+
+// the same list as is_club_action in the database
+export const CLUB_ACTIONS = CATEGORIES.filter(
+    (c) => c.area === "clubs",
+).flatMap((c) => c.actions);
 
 export const categoryOf = (action: string) =>
     CATEGORIES.find((c) => c.actions.includes(action)) ?? OTHER;
@@ -106,7 +131,8 @@ export const actorName = (row: Pick<AdminActionRow, "users">) => {
 };
 
 /* pieces of one sentence; `strong` marks what was acted on */
-export type Piece = { text: string; strong?: boolean };
+/* `target` marks the club or room the entry points at, so it can link there */
+export type Piece = { text: string; strong?: boolean; target?: boolean };
 
 export type Summary = {
     pieces: Piece[];
@@ -156,12 +182,13 @@ export const summarize = ({ action, details }: AdminActionRow): Summary => {
     const s = (...pieces: (string | Piece)[]): Piece[] =>
         pieces.map((p) => (typeof p === "string" ? { text: p } : p));
     const b = (value: string): Piece => ({ text: value, strong: true });
+    const t = (value: string): Piece => ({ ...b(value), target: true });
 
     switch (action) {
         case "approve_charter":
-            return { pieces: s("approved ", b(org)), tags };
+            return { pieces: s("approved ", t(org)), tags };
         case "reject_charter":
-            return { pieces: s("rejected ", b(org)), quote: reason, tags };
+            return { pieces: s("rejected ", t(org)), quote: reason, tags };
         case "approve_charter_edit":
         case "reject_charter_edit": {
             const fields = Array.isArray(d.fields)
@@ -170,7 +197,7 @@ export const summarize = ({ action, details }: AdminActionRow): Summary => {
             if (fields.length) tags.push(list(fields));
             const verb =
                 action === "approve_charter_edit" ? "approved" : "rejected";
-            return { pieces: s(`${verb} changes to `, b(org)), tags };
+            return { pieces: s(`${verb} changes to `, t(org)), tags };
         }
         case "delete_charter": {
             const state = text(d.state);
@@ -182,19 +209,19 @@ export const summarize = ({ action, details }: AdminActionRow): Summary => {
         }
         case "issue_strike":
             return {
-                pieces: s("gave ", b(org), " a strike"),
+                pieces: s("gave ", t(org), " a strike"),
                 quote: reason,
                 tags,
             };
         case "delete_strike":
             return {
-                pieces: s("removed a strike from ", b(org)),
+                pieces: s("removed a strike from ", t(org)),
                 quote: reason,
                 tags,
             };
         case "force_reserve":
             return {
-                pieces: s("force reserved ", b(room), " for ", b(org)),
+                pieces: s("force reserved ", t(room), " for ", b(org)),
                 quote: text(d.title) || undefined,
                 tags,
             };
@@ -202,7 +229,7 @@ export const summarize = ({ action, details }: AdminActionRow): Summary => {
             return {
                 pieces: s(
                     "blocked ",
-                    b(rooms.length ? list(rooms) : room),
+                    rooms.length > 1 ? b(list(rooms)) : t(rooms[0] ?? room),
                     ` on ${shortDate(d.date)}`,
                 ),
                 quote: reason,
@@ -210,20 +237,20 @@ export const summarize = ({ action, details }: AdminActionRow): Summary => {
             };
         case "unblock_room":
             return {
-                pieces: s("unblocked ", b(room), ` on ${shortDate(d.date)}`),
+                pieces: s("unblocked ", t(room), ` on ${shortDate(d.date)}`),
                 tags,
             };
         case "create_room":
-            return { pieces: s("added room ", b(room)), tags };
+            return { pieces: s("added room ", t(room)), tags };
         case "update_room":
-            return { pieces: s("edited room ", b(room)), tags };
+            return { pieces: s("edited room ", t(room)), tags };
         case "delete_room":
             return { pieces: s("deleted room ", b(room)), tags };
         case "grant_room":
-            return { pieces: s("gave ", b(org), " access to ", b(room)), tags };
+            return { pieces: s("gave ", b(org), " access to ", t(room)), tags };
         case "remove_room_grant":
             return {
-                pieces: s("took back ", b(room), " from ", b(org)),
+                pieces: s("took back ", t(room), " from ", b(org)),
                 tags,
             };
         case "add_user":
@@ -232,6 +259,24 @@ export const summarize = ({ action, details }: AdminActionRow): Summary => {
         case "add_users":
             return {
                 pieces: s("added ", b(plural(Number(d.count) || 0, "user"))),
+                tags,
+            };
+        case "grant_permission":
+            return {
+                pieces: s(
+                    "gave ",
+                    b(text(d.name) || "someone"),
+                    ` the ${permissionLabel(text(d.permission))} permission`,
+                ),
+                tags,
+            };
+        case "remove_permission":
+            return {
+                pieces: s(
+                    "removed the ",
+                    `${permissionLabel(text(d.permission))} permission from `,
+                    b(text(d.name) || "someone"),
+                ),
                 tags,
             };
         case "post_announcement":
