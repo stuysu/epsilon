@@ -47,7 +47,10 @@ const OpportunityDetails = ({
                                 aria-hidden="true"
                             />
                             <span className="sr-only">{label}:</span>
-                            <span className="min-w-0 wrap-anywhere">
+                            {/* cards preview it; the full text is on the detail page */}
+                            <span
+                                className={`min-w-0 wrap-anywhere ${full ? "" : "line-clamp-2"}`}
+                            >
                                 {text}
                             </span>
                         </li>

@@ -54,7 +54,8 @@ const Masonry = ({
         <div
             ref={containerRef}
             className={`flex flex-col flex-wrap content-start ${className}`}
-            style={{ columnGap: gap }}
+            // each zero-width column break has a gap on both sides
+            style={{ columnGap: gap / 2 }}
         >
             {items.map((item, i) => (
                 <div

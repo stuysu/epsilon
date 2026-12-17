@@ -738,10 +738,10 @@
     display: none;
 }
 .tag-strip[data-more-left] {
-    --tag-fade-l: 24px;
+    --tag-fade-l: 48px;
 }
 .tag-strip[data-more-right] {
-    --tag-fade-r: 24px;
+    --tag-fade-r: 48px;
 }
 .tag-strip-track {
     display: flex;
@@ -756,7 +756,7 @@
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .group:is(:hover, :focus-visible) .tag-strip[data-overflow] {
-        --tag-fade-l: 24px;
+        --tag-fade-l: 48px;
         --tag-fade-r: 0px;
         transition-duration: var(--tag-glide);
         transition-delay: 150ms;

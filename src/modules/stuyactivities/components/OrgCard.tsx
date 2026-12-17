@@ -48,7 +48,8 @@ const TagStrip = ({ tags }: { tags: string[] }) => {
     return (
         <div
             ref={outer}
-            className="tag-strip -mx-1 mt-3 px-1 py-1"
+            // runs into the card padding so cut-off pills fade out at the card edge
+            className="tag-strip -mx-6 mt-3 px-6 py-1"
             data-overflow={overflow > 0 || undefined}
             data-more-left={scroll > 1 || undefined}
             data-more-right={
@@ -104,7 +105,7 @@ const OrgCard = ({ organization }: { organization: Partial<Organization> }) => {
     relative
     rounded-3xl
     cursor-pointer
-    h-[445px]
+    min-h-[445px]
     flex flex-col
     overflow-visible
     p-6
@@ -233,11 +234,7 @@ const OrgCard = ({ organization }: { organization: Partial<Organization> }) => {
                         <TagStrip tags={organization.tags} />
                     )}
 
-                    <p
-                        className={
-                            "mt-3.5 overflow-hidden text-ellipsis whitespace-normal [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:4]"
-                        }
-                    >
+                    <p className={"mt-3.5 shrink-0 line-clamp-4"}>
                         {organization.purpose}
                     </p>
 
