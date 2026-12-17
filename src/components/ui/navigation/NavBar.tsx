@@ -906,9 +906,10 @@ const NavBar: FC = () => {
                     </div>
                 )}
                 {/* colorful backdrop */}
-                {/* clipped to the row so the taller glow can't make it scroll up and down */}
+                {/* clipped to the row so the taller glow can't make it scroll up
+                    and down, and faded out so the clip leaves no edge */}
                 {theme.effectiveMode === "dark" && (
-                    <div className="pointer-events-none absolute inset-0 z-1 overflow-hidden">
+                    <div className="pointer-events-none absolute inset-0 z-1 overflow-hidden mask-[linear-gradient(to_bottom,black_30%,transparent)]">
                         <div
                             className="absolute top-0 w-full h-[100px] bg-cover bg-center opacity-50 blur-[20px]"
                             style={{

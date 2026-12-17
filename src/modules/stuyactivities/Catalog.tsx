@@ -9,7 +9,6 @@ import ContentUnavailable from "../../components/ui/content/ContentUnavailable";
 
 import OrgCard from "./components/OrgCard";
 import SearchFilter from "./components/SearchFilter";
-import Masonry from "../../components/ui/Masonry";
 import Skeleton from "../../components/ui/Skeleton";
 import usePageMeta from "../../utils/usePageMeta";
 import { SUPPORT_EMAIL } from "../../config/constants";
@@ -430,14 +429,19 @@ const Catalog = () => {
                             <SkeletonGrid count={columns} />
                         </div>
                     ) : (
-                        <Masonry
-                            columns={columns}
-                            gap={isOne ? 0 : 16}
-                            className={isOne ? "" : "pr-4"}
+                        // a grid rather than masonry: each row takes its tallest card,
+                        // so the cards in a row always line up
+                        <div
+                            // beside the sidebar the extra pr-4 evens the right margin with the left one
+                            className={`grid ${isOne ? "" : "gap-4"} ${isOne || isTwoWrap ? "" : "pr-4"}`}
+                            style={{
+                                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                            }}
                         >
                             {searchState.orgs.map((org, i) => (
                                 <div key={org.id ?? `ghost-${i}`}>
                                     <motion.div
+                                        className="h-full"
                                         initial={{
                                             opacity: 0,
                                             y: 10,
@@ -470,7 +474,7 @@ const Catalog = () => {
                                     </motion.div>
                                 </div>
                             ))}
-                        </Masonry>
+                        </div>
                     )}
 
                     {/* Paging sentinel, not for initial load*/}

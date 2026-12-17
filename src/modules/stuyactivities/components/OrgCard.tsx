@@ -48,7 +48,8 @@ const TagStrip = ({ tags }: { tags: string[] }) => {
     return (
         <div
             ref={outer}
-            className="tag-strip -mx-1 mt-3 px-1 py-1"
+            // runs into the card padding so cut-off pills fade out at the card edge
+            className="tag-strip -mx-6 mt-3 px-6 py-1"
             data-overflow={overflow > 0 || undefined}
             data-more-left={scroll > 1 || undefined}
             data-more-right={
@@ -74,6 +75,40 @@ const TagStrip = ({ tags }: { tags: string[] }) => {
     );
 };
 
+/* fills whatever room the card has left with whole lines, ending in "…",
+   so a short title leaves more of the description rather than empty space */
+const FittedText = ({ text }: { text?: string }) => {
+    const box = useRef<HTMLDivElement>(null);
+    const para = useRef<HTMLParagraphElement>(null);
+    const [lines, setLines] = useState(4);
+
+    useLayoutEffect(() => {
+        const el = box.current;
+        const p = para.current;
+        if (!el || !p) return;
+        const fit = () => {
+            const lh = parseFloat(getComputedStyle(p).lineHeight) || 20;
+            setLines(Math.max(3, Math.floor(el.clientHeight / lh)));
+        };
+        fit();
+        const observer = new ResizeObserver(fit);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+
+    return (
+        <div ref={box} className="mt-3.5 min-h-[3lh] flex-1 overflow-hidden">
+            <p
+                ref={para}
+                className="overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical]"
+                style={{ WebkitLineClamp: lines }}
+            >
+                {text}
+            </p>
+        </div>
+    );
+};
+
 const OrgCard = ({ organization }: { organization: Partial<Organization> }) => {
     const [imgLoaded, setImgLoaded] = useState(false);
 
@@ -82,9 +117,9 @@ const OrgCard = ({ organization }: { organization: Partial<Organization> }) => {
         organization.member_count ?? organization.memberships?.length ?? 0;
 
     return (
-        <article className="relative transition-transform duration-400 ease-[cubic-bezier(0.3,0.9,0.3,1)] sm:sm:hover:translate-y-[-5px]">
+        <article className="relative flex h-full flex-col transition-transform duration-400 ease-[cubic-bezier(0.3,0.9,0.3,1)] sm:sm:hover:translate-y-[-5px]">
             <div className="mt-10"></div>
-            <div className="relative rounded-2xl overflow-visible">
+            <div className="relative flex flex-1 flex-col rounded-2xl overflow-visible">
                 <div
                     className="absolute top-0 left-0 w-full opacity-[0.2] h-full bg-cover bg-center z-0"
                     style={{
@@ -102,9 +137,10 @@ const OrgCard = ({ organization }: { organization: Partial<Organization> }) => {
                     className="
     group
     relative
+    flex-1
     rounded-3xl
     cursor-pointer
-    h-[445px]
+    min-h-[445px]
     flex flex-col
     overflow-visible
     p-6
@@ -212,34 +248,16 @@ const OrgCard = ({ organization }: { organization: Partial<Organization> }) => {
                             </Avatar>
                         </div>
 
-                        <div className={"flex h-20 items-start"}>
-                            <h3
-                                style={{
-                                    maxWidth: "90%",
-                                    height: "3lh",
-                                    overflow: "hidden",
-                                    textOverflow: "ellipsis",
-                                    whiteSpace: "normal",
-                                    display: "-webkit-box",
-                                    WebkitBoxOrient: "vertical",
-                                    WebkitLineClamp: 3,
-                                }}
-                            >
-                                {organization.name}
-                            </h3>
-                        </div>
+                        {/* at the heading's usual 1.0 leading, clamping clips descenders */}
+                        <h3 className="max-w-[90%] line-clamp-3 leading-[1.2]">
+                            {organization.name}
+                        </h3>
                     </div>
                     {!!organization.tags?.length && (
                         <TagStrip tags={organization.tags} />
                     )}
 
-                    <p
-                        className={
-                            "mt-3.5 overflow-hidden text-ellipsis whitespace-normal [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:4]"
-                        }
-                    >
-                        {organization.purpose}
-                    </p>
+                    <FittedText text={organization.purpose} />
 
                     <div className={"mt-auto flex flex-wrap gap-1.5 pt-4"}>
                         {organization.commitment_level && (

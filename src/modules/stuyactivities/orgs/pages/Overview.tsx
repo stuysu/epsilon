@@ -337,11 +337,13 @@ const Overview = () => {
 
                         <div
                             className={
-                                "max-sm:mb-6 max-sm:m-1 max-sm:mt-6 mb-2 cursor-help sm:hover:brightness-125 transition"
+                                "max-sm:mb-6 max-sm:m-1 max-sm:mt-6 mb-2 cursor-pointer sm:hover:brightness-125 transition"
                             }
                         >
                             <p
-                                className="h-[4lh] overflow-hidden text-ellipsis whitespace-pre-line wrap-break-word [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:4]"
+                                // a preview, so line breaks are dropped; kept, a blank line used up
+                                // the clamp and hid text without an ellipsis
+                                className="line-clamp-4 wrap-break-word"
                                 {...pressable(() => navigate("./charter"), {
                                     role: "link",
                                 })}
@@ -518,14 +520,18 @@ const Overview = () => {
                     glow={"bg-red"}
                 >
                     {!user.signed_in ? (
-                        <p className={"bg-layer-2 p-4"}>
+                        <p
+                            className={
+                                "flex items-start gap-2 bg-layer-2 p-4 leading-6"
+                            }
+                        >
                             <i
+                                aria-hidden="true"
                                 className={
-                                    "bx bx-user mr-2 bx-sm relative top-0.5"
+                                    "bx bx-user bx-sm shrink-0 leading-6"
                                 }
                             ></i>
-                            <span className={"relative -top-1"}>
-                                {" "}
+                            <span>
                                 Sign in to view the leaders of this
                                 organization.
                             </span>
@@ -577,29 +583,35 @@ const Overview = () => {
                 >
                     {organization.meetings.length === 0 ? (
                         !user.signed_in ? (
-                            <p className={"bg-layer-2 p-4"}>
+                            <p
+                                className={
+                                    "flex items-start gap-2 bg-layer-2 p-4 leading-6"
+                                }
+                            >
                                 <i
+                                    aria-hidden="true"
                                     className={
-                                        "bx bx-calendar-week mr-2 bx-sm relative top-0.5"
+                                        "bx bx-calendar-week bx-sm shrink-0 leading-6"
                                     }
                                 ></i>
-                                <span className={"relative -top-1"}>
-                                    {" "}
+                                <span>
                                     Sign in to view meetings in this
                                     organization.
                                 </span>
                             </p>
                         ) : (
-                            <p className={"bg-layer-2 p-4"}>
+                            <p
+                                className={
+                                    "flex items-start gap-2 bg-layer-2 p-4 leading-6"
+                                }
+                            >
                                 <i
+                                    aria-hidden="true"
                                     className={
-                                        "bx bx-calendar-exclamation mr-2 bx-sm relative top-0.5"
+                                        "bx bx-calendar-exclamation bx-sm shrink-0 leading-6"
                                     }
                                 ></i>
-                                <span className={"relative -top-1"}>
-                                    {" "}
-                                    No meeting records.
-                                </span>
+                                <span>No meeting records.</span>
                             </p>
                         )
                     ) : (
@@ -613,14 +625,18 @@ const Overview = () => {
                                 );
                             if (upcomingMeetings.length === 0) {
                                 return (
-                                    <p className={"bg-layer-2 p-4"}>
+                                    <p
+                                        className={
+                                            "flex items-start gap-2 bg-layer-2 p-4 leading-6"
+                                        }
+                                    >
                                         <i
+                                            aria-hidden="true"
                                             className={
-                                                "bx bx-calendar-x mr-2 bx-sm relative top-0.5"
+                                                "bx bx-calendar-x bx-sm shrink-0 leading-6"
                                             }
                                         ></i>
-                                        <span className={"relative -top-1"}>
-                                            {" "}
+                                        <span>
                                             No future meetings scheduled at this
                                             time.
                                         </span>

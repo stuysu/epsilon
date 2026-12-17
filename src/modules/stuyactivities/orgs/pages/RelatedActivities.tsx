@@ -8,10 +8,11 @@ const RelatedActivities = ({
     related: RelatedActivity<Organization>[] | null;
 }) => {
     return (
-        // on desktops it starts 160px into the centered page frame and runs to the frame's edge
+        // on desktops it starts 160px into the centered page frame and runs to the frame's edge,
+        // where it fades out rather than cutting a card off
         <div
             className={
-                "scrollbar-none max-w-[100vw] lg:max-w-[calc(min(100vw,var(--frame)+6rem)-160px)] overflow-x-scroll snap-x snap-mandatory"
+                "scrollbar-none max-w-[100vw] lg:max-w-[calc(min(100vw,var(--frame)+6rem)-160px)] overflow-x-scroll snap-x snap-mandatory mask-[linear-gradient(to_right,black_calc(100%-48px),transparent)]"
             }
         >
             <div

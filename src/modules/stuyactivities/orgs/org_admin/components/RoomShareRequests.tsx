@@ -240,7 +240,7 @@ const RoomShareRequests = () => {
                             />
                         </div>
                         {invite.description && (
-                            <p className="line-clamp-3 whitespace-pre-line text-sm text-typography-2">
+                            <p className="line-clamp-3 text-sm text-typography-2">
                                 {invite.description}
                             </p>
                         )}
