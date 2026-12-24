@@ -38,8 +38,11 @@ export function markStarted(userId: number, publicId: string): boolean {
         return false;
     }
 }
-// "Remove from My Applications": only this device's list changes
-export function forgetStarted(userId: number, publicId: string) {
+// "Remove from Your Applications": only this device's list changes.
+// Returns an undo.
+export function forgetStarted(userId: number, publicId: string): () => void {
+    const started = getStarted(userId, publicId);
+    const checked = hasCheckedStatus(userId, publicId);
     try {
         localStorage.setItem(startedKey(userId, publicId), "dismissed");
         localStorage.removeItem(checkedKey(userId, publicId));
@@ -47,6 +50,17 @@ export function forgetStarted(userId: number, publicId: string) {
         /* nothing stored */
     }
     window.dispatchEvent(new Event("epsilon:application-started"));
+    return () => {
+        try {
+            if (started)
+                localStorage.setItem(startedKey(userId, publicId), started);
+            else localStorage.removeItem(startedKey(userId, publicId));
+        } catch {
+            /* nothing stored */
+        }
+        if (checked) markCheckedStatus(userId, publicId);
+        window.dispatchEvent(new Event("epsilon:application-started"));
+    };
 }
 // set once the student chooses to check a status, so later visits can refresh it
 export function hasCheckedStatus(userId: number, publicId: string): boolean {

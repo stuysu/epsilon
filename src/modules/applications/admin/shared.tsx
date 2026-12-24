@@ -107,34 +107,20 @@ export function useAdminLoad<T>(loader: () => Promise<T>, refreshKey = 0) {
 }
 // an error whose message is safe to show the admin as is
 export class ActionError extends Error {}
+// sends queued emails right away; the server's own job covers anything left
 async function sendQueuedEmails() {
-    for (let pass = 0; pass < 2; pass++) {
-        let after = 0;
-        let failed = false;
-        while (true) {
-            const { data, error } = await supabase.functions.invoke(
-                "apply-notify",
-                { body: { after } },
-            );
-            let batch = data;
-            if (error) {
-                if (error.context?.status !== 502) throw error;
-                batch = await error.context.json();
-                if (batch.error !== "Some emails failed") throw error;
-                failed = true;
-            }
-            if (!batch || (batch.more && batch.next == null))
-                throw new Error("Incomplete batch");
-            if (batch.next == null) break;
-            if (!Number.isSafeInteger(batch.next) || batch.next <= after)
-                throw new Error("Invalid batch cursor");
-            after = batch.next;
-        }
-        if (!failed) return;
-        if (pass === 0)
-            await new Promise((resolve) => setTimeout(resolve, 2000));
+    let after = 0;
+    while (true) {
+        const { data, error } = await supabase.functions.invoke(
+            "apply-notify",
+            { body: { after } },
+        );
+        // some failed; the server retries those
+        const batch =
+            error?.context?.status === 502 ? await error.context.json() : data;
+        if (!Number.isSafeInteger(batch?.next) || batch.next <= after) return;
+        after = batch.next;
     }
-    throw new Error("Delivery incomplete");
 }
 // notify: actions here may message students, so queued emails go out after
 export function useAction({ notify = false } = {}) {
@@ -155,10 +141,7 @@ export function useAction({ notify = false } = {}) {
             invalidateApplicationListings();
             if (notify) {
                 void sendQueuedEmails().catch(() => {
-                    enqueueSnackbar(
-                        "Changes saved. Some notification emails may still be pending.",
-                        { variant: "warning" },
-                    );
+                    /* the server's job sends them */
                 });
             }
             enqueueSnackbar(typeof success === "string" ? success : success(), {

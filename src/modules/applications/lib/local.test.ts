@@ -9,6 +9,7 @@ import {
     hasCheckedStatus,
     isOpen,
     markCheckedStatus,
+    isDismissed,
     markStarted,
     opensLater,
     readStoredSecret,
@@ -78,6 +79,18 @@ describe("started stamps", () => {
         forgetStarted(1, "app");
         expect(getStarted(1, "app")).toBeNull();
         expect(hasCheckedStatus(1, "app")).toBe(false);
+    });
+
+    it("come back with undo", () => {
+        markStarted(1, "app");
+        markCheckedStatus(1, "app");
+        const first = getStarted(1, "app");
+        const undo = forgetStarted(1, "app");
+        expect(isDismissed(1, "app")).toBe(true);
+        undo();
+        expect(isDismissed(1, "app")).toBe(false);
+        expect(getStarted(1, "app")).toBe(first);
+        expect(hasCheckedStatus(1, "app")).toBe(true);
     });
 });
 

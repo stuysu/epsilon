@@ -54,8 +54,12 @@ type Report = {
 };
 const options = (kinds: Kind[]) =>
     kinds.map((value) => ({ value, label: kindLabels[value] }));
-function reportText(report: Report) {
-    const parts = [`${report.inserted} added`];
+function reportText(report: Report, message = false) {
+    const parts = [
+        message
+            ? `Sent to ${report.inserted} ${report.inserted === 1 ? "ID" : "IDs"}`
+            : `${report.inserted} added`,
+    ];
     if (report.already_imported)
         parts.push(`${report.already_imported} already imported`);
     if (report.duplicates_in_input)
@@ -289,6 +293,7 @@ export default function Submissions({ onChange }: { onChange: () => void }) {
         eventTitle: string,
         eventBody: string,
         done: (report: Report) => void,
+        message = false,
     ) => {
         let result: Report | null = null;
         return run(
@@ -313,7 +318,7 @@ export default function Submissions({ onChange }: { onChange: () => void }) {
                 result && result.inserted === 0
                     ? `Nothing new: ${reportText(result)}`
                     : result
-                      ? reportText(result)
+                      ? reportText(result, message)
                       : "Done.",
         );
     };
@@ -605,6 +610,7 @@ export default function Submissions({ onChange }: { onChange: () => void }) {
                                 setMessageBody("");
                                 setSent((n) => n + 1);
                             },
+                            true,
                         );
                     }}
                 >
@@ -690,7 +696,7 @@ export default function Submissions({ onChange }: { onChange: () => void }) {
                     </Reason>
                     {messageReport && (
                         <p role="status">
-                            Last message: {reportText(messageReport)}
+                            Last message: {reportText(messageReport, true)}
                         </p>
                     )}
                 </form>

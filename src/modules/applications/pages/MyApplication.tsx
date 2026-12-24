@@ -77,7 +77,7 @@ export function ApplicationStatus({
     const [resultError, setResultError] = useState("");
     const [revealing, setRevealing] = useState(false);
     const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
-    const [removed, setRemoved] = useState(false);
+    const [undoRemove, setUndoRemove] = useState<(() => void) | null>(null);
     const [, tick] = useState(0);
     const active = useRef(true);
     const autoRevealed = useRef(false);
@@ -325,6 +325,12 @@ export function ApplicationStatus({
                                         >
                                             Use a different Google account
                                         </button>
+                                        <Link
+                                            className={button}
+                                            to={`/apply/setup?restore=1&next=${encodeURIComponent(statusHref)}`}
+                                        >
+                                            Restore an earlier secret
+                                        </Link>
                                         <a
                                             className={button}
                                             href={`mailto:${CONTACT}`}
@@ -396,7 +402,7 @@ export function ApplicationStatus({
                     icon="bx-search-alt"
                     title={
                         linked
-                            ? "Your updates"
+                            ? "Your Updates"
                             : "Check your application status"
                     }
                 >
@@ -484,25 +490,38 @@ export function ApplicationStatus({
                         type="button"
                         className={`underline underline-offset-2 hover:text-typography-1 ${focus}`}
                         onClick={() => {
-                            forgetStarted(user.id, application.public_id);
-                            setRemoved(true);
+                            const undo = forgetStarted(
+                                user.id,
+                                application.public_id,
+                            );
+                            setUndoRemove(() => undo);
                             tick((value) => value + 1);
                             setTimeout(() => removedNote.current?.focus(), 0);
                         }}
                     >
-                        Remove from Your applications
+                        Remove from Your Applications
                     </button>{" "}
                     (this doesn’t withdraw your application)
                 </p>
             )}
-            {!started && removed && (
+            {!started && undoRemove && (
                 <p
                     ref={removedNote}
                     tabIndex={-1}
                     role="status"
                     className={`${caption} outline-none`}
                 >
-                    Removed.
+                    Removed.{" "}
+                    <button
+                        type="button"
+                        className={`underline underline-offset-2 hover:text-typography-1 ${focus}`}
+                        onClick={() => {
+                            undoRemove();
+                            setUndoRemove(null);
+                        }}
+                    >
+                        Undo
+                    </button>
                 </p>
             )}
         </div>

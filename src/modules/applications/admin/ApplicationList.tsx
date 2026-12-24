@@ -189,7 +189,7 @@ export default function ApplicationList() {
                                 </p>
                             </div>
                             <span
-                                className={`${pill} ${app.status === "archived" ? "text-typography-2 ring-white/10" : TONE[STATUS_TONE[app.status] ?? "gray"]}`}
+                                className={`${pill} ${app.status === "archived" ? "text-typography-2 ring-white/10 scheme-light:ring-black/10" : TONE[STATUS_TONE[app.status] ?? "gray"]}`}
                             >
                                 <span
                                     className="h-1.5 w-1.5 rounded-full bg-current"

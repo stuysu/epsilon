@@ -90,7 +90,7 @@ Use the existing `REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_ANON_KEY` and
 uses `http://127.0.0.1:54321` for Supabase and `http://127.0.0.1:3000` for the site.
 Never use production for development or automated QA. Env files stay uncommitted.
 
-Before releasing this frontend, apply migrations 067, 068 and 069 from epsilon-database in order,
+Before releasing this frontend, apply migrations 067, 068, 069 and 071 from epsilon-database in order,
 create the public `apply` bucket with its admin-only write policies, grant
 `APPLICATIONS` to approved organizers, deploy `apply-email-viewers` and `apply-notify` in dry-run
 mode, and run the owner-reviewed Drive-file-ID import SQL. The database README

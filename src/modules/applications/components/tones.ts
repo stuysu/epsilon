@@ -5,7 +5,7 @@ export const TONE = {
     blue: "bg-[#3e8ef7]/15 text-[#7cb8ff] scheme-light:text-[#12458c] ring-[#3e8ef7]/30",
     red: "bg-[#e5484d]/15 text-[#ff8589] scheme-light:text-[#922222] ring-[#e5484d]/30",
     beige: "bg-beige/12 text-beige ring-beige/30",
-    gray: "bg-white/5 text-typography-2 ring-white/10",
+    gray: "bg-white/5 text-typography-2 ring-white/10 scheme-light:bg-black/5 scheme-light:ring-black/10",
 } as const;
 export type Tone = keyof typeof TONE;
 export const pill =

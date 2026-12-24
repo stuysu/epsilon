@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import usePageMeta from "../../../utils/usePageMeta";
-import { display, focus } from "../components/common";
+import { button, display, focus } from "../components/common";
 const disclosures: {
     id: string;
     title: string;
     icon: string;
     paragraphs: (string | string[])[];
+    action?: { to: string; label: string };
 }[] = [
     {
         id: "how-it-works",
@@ -61,7 +62,12 @@ const disclosures: {
                 "In the Google window, pick the same school account you use for Epsilon",
             ],
             "If none of these work, email it@stuysu.org and we’ll help you out.",
+            "If you started over with a new secret, you can go back to an earlier one.",
         ],
+        action: {
+            to: "/apply/setup?restore=1",
+            label: "Restore an earlier secret",
+        },
     },
     {
         id: "disclaimer",
@@ -180,6 +186,14 @@ export default function Disclosures() {
                                                                 )}
                                                             </ul>
                                                         ),
+                                                )}
+                                                {item.action && (
+                                                    <Link
+                                                        className={button}
+                                                        to={item.action.to}
+                                                    >
+                                                        {item.action.label}
+                                                    </Link>
                                                 )}
                                             </div>
                                         </motion.div>

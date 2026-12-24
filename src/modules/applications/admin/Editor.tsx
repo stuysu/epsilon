@@ -185,12 +185,6 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
     ]);
     const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
     const dirty = snapshot !== savedSnapshot;
-    useEffect(() => {
-        if (destination && !dirty)
-            navigate(destination, {
-                state: created ? { created: true } : null,
-            });
-    }, [destination, dirty, navigate, created]);
     useEffect(() => onState({ dirty, version }), [dirty, version, onState]);
     const errors: Partial<Record<Field, string>> = {
         title: !title.trim()
@@ -379,6 +373,13 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
         () => save(status, undefined, true),
         snapshot,
     );
+    // after useUnsavedPrompt: its blocker has to see the save before this leaves
+    useEffect(() => {
+        if (destination && !dirty)
+            navigate(destination, {
+                state: created ? { created: true } : null,
+            });
+    }, [destination, dirty, navigate, created]);
     return (
         <>
             {unsavedPrompt}
@@ -412,7 +413,7 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
                     <h2
                         className={`${display} text-center text-3xl sm:text-4xl`}
                     >
-                        New application
+                        New Application
                     </h2>
                 )}
                 <div className="grid gap-6 sm:grid-cols-2">
@@ -482,7 +483,10 @@ function EditorForm({ onState }: { onState: (state: FormState) => void }) {
                     maxLength={600}
                     fullWidth
                     error={Boolean(shown("summary"))}
-                    helperText={shown("summary") ?? `${summary.length}/600`}
+                    helperText={
+                        shown("summary") ??
+                        `Only used for search · ${summary.length}/600`
+                    }
                     onBlur={touch("summary")}
                     onChange={(event) => setSummary(event.target.value)}
                 />

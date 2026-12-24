@@ -186,9 +186,9 @@ export default function Home() {
         />
     );
     if (loading) return <PageLoading />;
+    // shown even if removed from the list, so nobody misses a result
     const resultsOut = applications.filter(
         (application) =>
-            !isDismissed(user.id, application.public_id) &&
             links[application.public_id]?.released &&
             !links[application.public_id]?.viewed &&
             !resultOf(application),
@@ -242,11 +242,6 @@ export default function Home() {
                         anonymity.status !== "loading" && (
                             <SetupPrompt banner />
                         )}
-                    {anonymity.status === "ready" && (
-                        <Link className={button} to="/apply/setup?restore=1">
-                            Restore an earlier secret
-                        </Link>
-                    )}
                     {statusError && (
                         <div
                             role="alert"
@@ -263,7 +258,7 @@ export default function Home() {
                             </button>
                         </div>
                     )}
-                    {list("Your applications", started)}
+                    {list("Your Applications", started)}
                     <SearchInput
                         id="apply-search"
                         value={query}

@@ -1,5 +1,6 @@
 import { useSheet } from "./useSheet";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import AsyncButton from "../../../components/ui/buttons/AsyncButton";
 import SelectField from "../../../components/ui/input/SelectField";
 import ContentDialog from "../../../components/ui/overlays/ContentDialog";
@@ -581,6 +582,14 @@ export default function Results() {
                 >
                     {shownReason}
                 </p>
+            )}
+            {top && application.status === "open" && (
+                <Link
+                    className={button}
+                    to={`/apply/admin/${application.id}/edit`}
+                >
+                    Go to Edit
+                </Link>
             )}
         </div>
     );
