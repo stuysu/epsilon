@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../../lib/supabaseClient";
 import { useSnackbar } from "notistack";
 import AdminRoom from "../components/AdminRoom";
+import { useLocation } from "react-router-dom";
 
 type ApiRoom = {
     id: number;
@@ -123,6 +124,22 @@ const Rooms = () => {
         fetchRooms();
     }, [fetchRooms]);
 
+    // a room linked from the activity log (#room-12) is scrolled to and outlined
+    const { hash } = useLocation();
+    const linked = /^#room-(\d+)$/.exec(hash)?.[1];
+    const [outlined, setOutlined] = useState<number | null>(null);
+    const roomsLoaded = rooms.some((room) => String(room.id) === linked);
+    useEffect(() => {
+        if (!linked || !roomsLoaded) return;
+        const el = document.getElementById(`room-${linked}`);
+        if (!el) return;
+        el.scrollIntoView({ block: "center" });
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setOutlined(Number(linked));
+        const timer = setTimeout(() => setOutlined(null), 2500);
+        return () => clearTimeout(timer);
+    }, [linked, roomsLoaded]);
+
     useEffect(() => {
         if (loading || !hasMore) return;
 
@@ -167,23 +184,32 @@ const Rooms = () => {
                     <AdminRoom create onCreate={() => fetchRooms(0)} />
 
                     {sortedRooms.map((room) => (
-                        <AdminRoom
+                        <div
                             key={room.id}
-                            roomId={room.id}
-                            name={room.name}
-                            floor={room.floor as number}
-                            availableDays={
-                                room.available_days
-                                    .split(", ")
-                                    .filter(Boolean) as Room["available_days"]
-                            }
-                            comments={room.comments}
-                            approvalRequired={room.approval_required}
-                            aisDays={room.ais_days || []}
-                            onDelete={() =>
-                                setRooms(rooms.filter((r) => r.id !== room.id))
-                            }
-                        />
+                            id={`room-${room.id}`}
+                            className={`rounded-lg transition-shadow ${outlined === room.id ? "ring-2 ring-beige" : ""}`}
+                        >
+                            <AdminRoom
+                                roomId={room.id}
+                                name={room.name}
+                                floor={room.floor as number}
+                                availableDays={
+                                    room.available_days
+                                        .split(", ")
+                                        .filter(
+                                            Boolean,
+                                        ) as Room["available_days"]
+                                }
+                                comments={room.comments}
+                                approvalRequired={room.approval_required}
+                                aisDays={room.ais_days || []}
+                                onDelete={() =>
+                                    setRooms(
+                                        rooms.filter((r) => r.id !== room.id),
+                                    )
+                                }
+                            />
+                        </div>
                     ))}
                     <div ref={loadMoreRef} style={{ height: "1px" }} />
                 </div>

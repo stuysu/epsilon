@@ -10,12 +10,14 @@ import LoginGate from "../../../../components/ui/content/LoginGate";
 import OrgInspector from "../components/OrgInspector";
 import ContentUnavailable from "../../../../components/ui/content/ContentUnavailable";
 import ItemList from "../../../../components/ui/lists/ItemList";
+import hasPermission from "../../../../utils/hasPermission";
 
 const Audit = () => {
     const organization: OrgContextType = useContext(OrgContext);
     const user = useContext(UserContext);
 
-    if (user.permission !== "ADMIN") return <Navigate to=".." replace />;
+    if (!hasPermission(user, "ADMIN", "CLUBS"))
+        return <Navigate to=".." replace />;
 
     return (
         <LoginGate page="audit this club">

@@ -24,6 +24,7 @@ import {
 import usePageMeta from "../../utils/usePageMeta";
 import { SUPPORT_EMAIL } from "../../config/constants";
 import useOnChange from "../../utils/useOnChange";
+import hasPermission from "../../utils/hasPermission";
 
 const Detail = () => {
     const { id } = useParams();
@@ -112,14 +113,15 @@ const Detail = () => {
                 </h1>
                 <div className="flex shrink-0 items-center gap-3">
                     <StatusBadge status={status} />
-                    {user.permission === "ADMIN" && !editing && (
-                        <AsyncButton
-                            id="edit-opportunity"
-                            onClick={() => setEditing(true)}
-                        >
-                            Edit
-                        </AsyncButton>
-                    )}
+                    {hasPermission(user, "ADMIN", "OPPORTUNITIES") &&
+                        !editing && (
+                            <AsyncButton
+                                id="edit-opportunity"
+                                onClick={() => setEditing(true)}
+                            >
+                                Edit
+                            </AsyncButton>
+                        )}
                 </div>
             </div>
 

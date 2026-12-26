@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import OrgContext from "../../../contexts/OrgContext";
 import UserContext from "../../../contexts/UserContext";
+import hasPermission from "../../../utils/hasPermission";
 
 /* the signed-in user's place in the club on screen */
 export default function useOrgRole() {
@@ -18,6 +19,6 @@ export default function useOrgRole() {
         membership,
         isOrgAdmin,
         isAdvisor,
-        isSiteAdmin: user.permission === "ADMIN",
+        isSiteAdmin: hasPermission(user, "ADMIN", "CLUBS"),
     };
 }

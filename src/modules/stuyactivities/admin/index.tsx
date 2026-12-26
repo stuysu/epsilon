@@ -1,4 +1,4 @@
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import React, { useContext, useEffect } from "react";
 import { invalidate } from "../../../lib/queryCache";
@@ -20,22 +20,25 @@ import ApprovedValentines from "./pages/ApprovedValentines";
 import ContentUnavailable from "../../../components/ui/content/ContentUnavailable";
 import AddUser from "./pages/AddUser";
 import Analytics from "./pages/Analytics";
-import ActivityLog from "./pages/ActivityLog";
-import { ALL_LINKS, canOpen, getLinks } from "./links";
+import { ClubActivityLog, SiteActivityLog } from "./pages/ActivityLog";
+import Permissions from "./pages/Permissions";
+import { ALL_LINKS, canOpen, getLinks, Link } from "./links";
 import usePageMeta from "../../../utils/usePageMeta";
 
 const PAGES: Record<string, React.ComponentType> = {
-    "/admin/approve-pending": ApprovePending,
-    "/admin/approve-edit": ApproveEdit,
-    "/admin/strikes": Strikes,
-    "/admin/send-message": SendMessage,
-    "/admin/announcements": Announcements,
-    "/admin/rooms": Rooms,
-    "/admin/reserve": Reserve,
-    "/admin/block-rooms": RoomBlocks,
+    "/stuyactivities/admin/approve-pending": ApprovePending,
+    "/stuyactivities/admin/approve-edit": ApproveEdit,
+    "/stuyactivities/admin/strikes": Strikes,
+    "/stuyactivities/admin/send-message": SendMessage,
+    "/stuyactivities/admin/announcements": Announcements,
+    "/stuyactivities/admin/rooms": Rooms,
+    "/stuyactivities/admin/reserve": Reserve,
+    "/stuyactivities/admin/block-rooms": RoomBlocks,
     "/admin/add-user": AddUser,
-    "/admin/analytics": Analytics,
-    "/admin/activity-log": ActivityLog,
+    "/stuyactivities/admin/analytics": Analytics,
+    "/admin/permissions": Permissions,
+    "/stuyactivities/admin/activity-log": ClubActivityLog,
+    "/admin/activity-log": SiteActivityLog,
     "/admin/valentines": Valentines,
     "/admin/approved-valentines": ApprovedValentines,
 };
@@ -49,8 +52,17 @@ const Restricted = () => (
     />
 );
 
-const AdminRouter = () => {
+const BASE = { clubs: "/stuyactivities/admin", site: "/admin" } as const;
+
+// club pages used to live under /admin
+const MovedClubPage = () => {
+    const { pathname, search } = useLocation();
+    return <Navigate to={`/stuyactivities${pathname}${search}`} replace />;
+};
+
+const AdminRouter = ({ area }: { area: Link["area"] }) => {
     const user = useContext(UserContext);
+    const base = BASE[area];
     const { pathname } = useLocation();
     const page = ALL_LINKS.find((link) => pathname.startsWith(link.to));
     usePageMeta(page ? `${page.label} - Admin - Epsilon` : "Admin - Epsilon");
@@ -69,25 +81,40 @@ const AdminRouter = () => {
         },
         [],
     );
-    const links = getLinks(user);
+    const links = getLinks(user, area);
 
+    const moved =
+        area === "site" &&
+        !ALL_LINKS.some(
+            (link) => link.area === "site" && pathname.startsWith(link.to),
+        ) &&
+        ALL_LINKS.some(
+            (link) =>
+                link.area === "clubs" &&
+                pathname.startsWith(link.to.replace("/stuyactivities", "")),
+        );
+    if (moved) return <MovedClubPage />;
     if (!links.length) return <Restricted />;
 
     return (
         <div className={"min-h-screen"}>
-            <AdminNav links={links} />
+            <AdminNav links={links} attached={area === "site"} />
             <Routes>
-                <Route path="/" Component={AdminRedirect} />
-                {ALL_LINKS.map(({ to, permission }) => (
-                    <Route
-                        key={to}
-                        path={to.slice("/admin".length)}
-                        Component={
-                            canOpen(user, permission) ? PAGES[to] : Restricted
-                        }
-                    />
-                ))}
-                <Route path="/*" Component={AdminRedirect} />
+                <Route path="/" element={<AdminRedirect links={links} />} />
+                {ALL_LINKS.filter(({ to }) => to.startsWith(`${base}/`)).map(
+                    ({ to, permission }) => (
+                        <Route
+                            key={to}
+                            path={to.slice(base.length)}
+                            Component={
+                                canOpen(user, permission)
+                                    ? PAGES[to]
+                                    : Restricted
+                            }
+                        />
+                    ),
+                )}
+                <Route path="/*" element={<AdminRedirect links={links} />} />
             </Routes>
         </div>
     );

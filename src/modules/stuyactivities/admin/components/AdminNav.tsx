@@ -5,7 +5,14 @@ import { useLocation } from "react-router-dom";
 
 const FADE = 32;
 
-const AdminNav = ({ links }: { links: Link[] }) => {
+// attached: no row above it (site admin), so it sits right under the header
+const AdminNav = ({
+    links,
+    attached = false,
+}: {
+    links: Link[];
+    attached?: boolean;
+}) => {
     const ref = useRef<HTMLDivElement>(null);
     const { pathname } = useLocation();
     const [cutStart, setCutStart] = useState(false);
@@ -61,7 +68,7 @@ const AdminNav = ({ links }: { links: Link[] }) => {
         <div
             ref={ref}
             style={{ maskImage: mask }}
-            className="relative max-sm:mt-[0.7rem] sm:pl-9 overflow-x-scroll mt-4 bg-blurDark backdrop-blur-xl border-y-divider border-y z-40"
+            className={`relative sm:pl-9 overflow-x-scroll bg-blurDark backdrop-blur-xl border-divider z-40 ${attached ? "border-b" : "max-sm:mt-[0.7rem] mt-4 border-y"}`}
         >
             <RouteTabs tabs={links} />
         </div>

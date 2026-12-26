@@ -6,15 +6,6 @@ export const STUY_ACTIVITIES_PATHS = [
     "/archives",
     "/rules",
     "/activities-support",
-    "/admin",
-    "/admin/approve-edit",
-    "/admin/approve-pending",
-    "/admin/strikes",
-    "/admin/send-message",
-    "/admin/add-user",
-    "/admin/announcements",
-    "/admin/rooms",
-    "/admin/reserve",
 ] as const;
 
 export const isStuyActivitiesPath = (pathname: string) =>
@@ -48,9 +39,9 @@ export const topNavItems = [
         external: false,
     },
     {
-        label: "Arista",
-        path: "/arista-landing",
-        icon: "bx bxs-hot",
+        label: "SU Apply",
+        path: "/apply",
+        icon: "bx bx-check-double",
         external: false,
     },
     {
@@ -60,11 +51,16 @@ export const topNavItems = [
         external: false,
     },
     {
-        label: "SU Apply",
-        url: "https://applications.stuysu.org/",
-        path: "/none",
-        icon: "bx bx-check-circle",
-        external: true,
+        label: "Arista",
+        path: "/arista-landing",
+        icon: "bx bxs-hot",
+        external: false,
     },
     { label: "About", path: "/about", icon: "bx bx-file", external: false },
 ] as const;
+
+export const APPLY_PATHS = ["/apply"] as const;
+export const isApplyPath = (pathname: string) =>
+    APPLY_PATHS.some(
+        (path) => pathname === path || pathname.startsWith(path + "/"),
+    );

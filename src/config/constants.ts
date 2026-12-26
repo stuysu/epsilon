@@ -20,3 +20,5 @@ if (
 
 // where people are told to write when something breaks
 export const SUPPORT_EMAIL = "it@stuysu.org";
+export const GOOGLE_DRIVE_CLIENT_ID =
+    process.env.REACT_APP_GOOGLE_DRIVE_CLIENT_ID || "";

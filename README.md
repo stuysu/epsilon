@@ -37,10 +37,15 @@ volunteer work, contests, and scholarships. They can filter by category, deadlin
 and save the ones they want to come back to. Admins publish each new bulletin by uploading its PDF and reviewing the
 entries before they go live.
 
-### Applications (In Progress)
+### SU Applications
 
-Applications is a platform for students to apply for various SU positions while ensuring that the process is fully
-anonymous.
+`/apply` lists Student Union and caucus positions, links to Google Forms, and
+shows application updates and released results. Organizer captions distinguish
+who is recruiting. Hybrid and full anonymity have explicit disclosures. Checking
+status sends the Anonymity ID. Epsilon keeps an hourly count per account without storing which application or ID was checked. Viewing a result records it
+with the account, and organizers see the name and decision but never the ID.
+The browser stores/restores its secret directly through Google Drive; Epsilon
+stores only the Drive file ID for recovery.
 
 ### Voting (Future)
 
@@ -67,3 +72,37 @@ A separate platform for Arista members to manage their membership, post updates,
 - [Contributing](CONTRIBUTING.md)
 
 Scripts: `npm start` (dev server), `npm run lint`, `npm test` (unit tests), `npm run build` (type check + build), `npm run preview`.
+
+## SU Applications setup
+
+Set `REACT_APP_GOOGLE_DRIVE_CLIENT_ID` to the **existing** old applications OAuth
+client ID (the public client ID recorded in the supplied `LOCAL_ENV.md`). Reuse
+that client so its existing `appProperties` remain readable; do not create a new
+client or put a client secret, service-role key or Drive token in frontend env.
+
+The OAuth project owner must authorize these JavaScript origins:
+
+- `http://127.0.0.1:3000`
+- `https://epsilon.stuysu.org`
+
+Use the existing `REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_ANON_KEY` and
+`REACT_APP_PUBLIC_URL` settings for the intended environment. Local development
+uses `http://127.0.0.1:54321` for Supabase and `http://127.0.0.1:3000` for the site.
+Never use production for development or automated QA. Env files stay uncommitted.
+
+Before releasing this frontend, apply migrations 067, 068, 069 and 071 from epsilon-database in order,
+create the public `apply` bucket with its admin-only write policies, grant
+`APPLICATIONS` to approved organizers, deploy `apply-email-viewers` and `apply-notify` in dry-run
+mode, and run the owner-reviewed Drive-file-ID import SQL. The database README
+contains the exact production order and SQL; the functions README lists server
+variables. Existing `ADMIN` users already have Applications access.
+
+Descriptions and messages use `marked` plus DOMPurify. Student listing queries
+use the safe `applications_public` view; events/results use RPCs. Admin pages
+under `/apply/admin` use the existing shared inputs and dialogs. See
+`src/modules/applications/README.md` for module details.
+
+Run `npm ci`, `npm run lint` and `npm run build`. The local dev server
+is `npm start -- --host 127.0.0.1`. Actual Drive consent/recovery still needs a
+manual check after the OAuth origins are updated. No old-site cutover or
+production deployment is performed by this implementation task.

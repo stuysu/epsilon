@@ -21,6 +21,7 @@ import { SUPPORT_EMAIL } from "../../../../../config/constants";
 import { functionErrorText } from "../../../../../utils/FunctionErrors";
 import RoomShareRequests from "../components/RoomShareRequests";
 import { refreshRoomShares, useSharePartnersState } from "../../roomShare";
+import hasPermission from "../../../../../utils/hasPermission";
 
 const Scheduler = () => {
     const organization = useContext(OrgContext);
@@ -66,9 +67,9 @@ const Scheduler = () => {
             />
         );
 
-    // only site admins can change or delete a meeting that has ended
+    // only site admins and Clubs staff can change or delete a meeting that has ended
     const locked = (meeting: Partial<Meeting>) =>
-        !user.admin &&
+        !hasPermission(user, "ADMIN", "CLUBS") &&
         !!meeting.end_time &&
         new Date(meeting.end_time) <= new Date();
 

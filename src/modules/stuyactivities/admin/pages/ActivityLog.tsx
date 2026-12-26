@@ -1,4 +1,5 @@
 import { ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../../../../lib/supabaseClient";
 import useCachedQuery from "../../../../lib/useCachedQuery";
 import AsyncButton from "../../../../components/ui/buttons/AsyncButton";
@@ -11,6 +12,7 @@ import {
     actorName,
     type AdminActionRow,
     CATEGORIES,
+    CLUB_ACTIONS,
     categoryOf,
     summarize,
 } from "../activityLog";
@@ -43,15 +45,62 @@ const MARKERS: Record<string, ReactNode> = {
 const hasChanges = (row: AdminActionRow) =>
     row.action === "edit_announcement" && row.old_content !== null;
 
+// where a club or room in an entry links to; missing once it's deleted
+type Targets = { orgs: Record<number, string>; rooms: Set<number> };
+
+const targetHref = (row: AdminActionRow, targets?: Targets) => {
+    if (row.target_id == null || !targets) return undefined;
+    if (row.target_type === "organization") {
+        const url = targets.orgs[row.target_id];
+        return url ? `/${url}` : undefined;
+    }
+    if (row.target_type === "room" && targets.rooms.has(row.target_id))
+        return `/stuyactivities/admin/rooms#room-${row.target_id}`;
+};
+
+const loadTargets = async (rows: AdminActionRow[]): Promise<Targets> => {
+    const ids = (type: string) => [
+        ...new Set(
+            rows
+                .filter((r) => r.target_type === type && r.target_id != null)
+                .map((r) => r.target_id as number),
+        ),
+    ];
+    const orgIds = ids("organization");
+    const roomIds = ids("room");
+    const [orgs, rooms] = await Promise.all([
+        orgIds.length
+            ? supabase.from("organizations").select("id, url").in("id", orgIds)
+            : null,
+        roomIds.length
+            ? supabase.from("rooms").select("id").in("id", roomIds)
+            : null,
+    ]);
+    return {
+        orgs: Object.fromEntries(
+            ((orgs?.data ?? []) as { id: number; url: string }[]).map((o) => [
+                o.id,
+                o.url,
+            ]),
+        ),
+        rooms: new Set(
+            ((rooms?.data ?? []) as { id: number }[]).map((r) => r.id),
+        ),
+    };
+};
+
 const Entry = ({
     row,
     selected,
     onSelect,
+    targets,
 }: {
     row: AdminActionRow;
     selected: boolean;
     onSelect: () => void;
+    targets?: Targets;
 }) => {
+    const href = targetHref(row, targets);
     const category = categoryOf(row.action);
     const { pieces, quote, tags } = summarize(row);
     const compare = hasChanges(row);
@@ -94,7 +143,15 @@ const Entry = ({
                             {actorName(row)}
                         </span>{" "}
                         {pieces.map((p, i) =>
-                            p.strong ? (
+                            p.target && href ? (
+                                <Link
+                                    key={i}
+                                    to={href}
+                                    className="rounded-sm text-typography-1 underline decoration-typography-2/60 underline-offset-4 hover:decoration-typography-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-typography-1 [font-variation-settings:'wght'_600]"
+                                >
+                                    {p.text}
+                                </Link>
+                            ) : p.strong ? (
                                 <span
                                     key={i}
                                     className="text-typography-1 [font-variation-settings:'wght'_600]"
@@ -188,16 +245,19 @@ const Entry = ({
     );
 };
 
-const ActivityLog = () => {
+const ActivityLog = ({ area }: { area: "clubs" | "site" }) => {
+    const categories = CATEGORIES.filter((c) => c.area === area);
     const [category, setCategory] = useState(ALL);
     const [actor, setActor] = useState(ALL);
     const [page, setPage] = useState(0);
     const [selectedId, setSelectedId] = useState<number | null>(null);
 
     const filters = useCachedQuery<Filters>(
-        ["admin", "activity-log", "filters"],
+        ["admin", "activity-log", area, "filters"],
         async () => {
-            const { data, error } = await supabase.rpc("admin_action_filters");
+            const { data, error } = await supabase.rpc("admin_action_filters", {
+                p_area: area,
+            });
             if (error) throw error;
             return data as Filters;
         },
@@ -206,8 +266,9 @@ const ActivityLog = () => {
     const { data, error, loading, refetch } = useCachedQuery<{
         rows: AdminActionRow[];
         total: number;
+        targets: Targets;
     }>(
-        ["admin", "activity-log", category, actor, page],
+        ["admin", "activity-log", area, category, actor, page],
         async () => {
             let query = supabase
                 .from("admin_actions")
@@ -218,13 +279,25 @@ const ActivityLog = () => {
                 .order("created_at", { ascending: false })
                 .order("id", { ascending: false })
                 .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
-            const chosen = CATEGORIES.find((c) => c.key === category);
+            const chosen = categories.find((c) => c.key === category);
             if (chosen) query = query.in("action", chosen.actions);
+            else if (area === "clubs") query = query.in("action", CLUB_ACTIONS);
+            else
+                query = query.not(
+                    "action",
+                    "in",
+                    `(${CLUB_ACTIONS.join(",")})`,
+                );
             if (actor !== ALL) query = query.eq("actor_id", Number(actor));
             const { data, error, count } =
                 await query.returns<AdminActionRow[]>();
             if (error) throw error;
-            return { rows: data ?? [], total: count ?? 0 };
+            const rows = data ?? [];
+            return {
+                rows,
+                total: count ?? 0,
+                targets: await loadTargets(rows),
+            };
         },
         { staleTime: 10_000 },
     );
@@ -253,7 +326,7 @@ const ActivityLog = () => {
                         onChange={choose(setCategory)}
                         options={[
                             { value: ALL, label: "All" },
-                            ...CATEGORIES.map((c) => ({
+                            ...categories.map((c) => ({
                                 value: c.key,
                                 label: c.label,
                             })),
@@ -324,6 +397,7 @@ const ActivityLog = () => {
                                         <Entry
                                             key={row.id}
                                             row={row}
+                                            targets={data?.targets}
                                             selected={row.id === selectedId}
                                             onSelect={() =>
                                                 setSelectedId(
@@ -366,4 +440,5 @@ const ActivityLog = () => {
     );
 };
 
-export default ActivityLog;
+export const ClubActivityLog = () => <ActivityLog area="clubs" />;
+export const SiteActivityLog = () => <ActivityLog area="site" />;

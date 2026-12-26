@@ -1,3 +1,4 @@
+import { uploadPostImage } from "../../../../../components/markup/uploadImage";
 import useOnChange from "../../../../../utils/useOnChange";
 import { ChangeEvent, useState } from "react";
 
@@ -176,6 +177,8 @@ const PostEditor = ({
                         label="Description"
                         placeholder="Write your post"
                         tall
+                        rich
+                        uploadImage={orgId ? uploadPostImage(orgId) : undefined}
                     />
                 </div>
             </div>

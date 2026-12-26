@@ -100,7 +100,7 @@ interface Room {
 interface Permission {
     id: number;
     users?: Partial<User>;
-    permission: "ADMIN"; // union type of permission enum
+    permission: import("../modules/stuyactivities/admin/links").SitePermission;
 }
 
 interface Post {

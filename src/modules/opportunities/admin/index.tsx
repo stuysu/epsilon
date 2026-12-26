@@ -29,6 +29,7 @@ import ReviewEntries from "./components/ReviewEntries";
 import ReviewHeader from "./components/ReviewHeader";
 import usePageMeta from "../../../utils/usePageMeta";
 import { SUPPORT_EMAIL } from "../../../config/constants";
+import hasPermission from "../../../utils/hasPermission";
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 // errors the import raises on purpose, written for admins
@@ -92,7 +93,7 @@ const Admin = () => {
         [review, categories],
     );
 
-    if (user.permission !== "ADMIN") {
+    if (!hasPermission(user, "ADMIN", "OPPORTUNITIES")) {
         return (
             <div>
                 <ContentUnavailable
